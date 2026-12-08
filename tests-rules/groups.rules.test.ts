@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initializeTestEnvironment, assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { Timestamp, collection, doc, getDoc, getDocs, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
+import { Timestamp, collection, collectionGroup, doc, getDoc, getDocs, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
 import {
   approveMember,
   archiveGroup,
@@ -10,6 +10,8 @@ import {
   expelMember,
   leaveGroup,
   listApprovedMembers,
+  listInvites,
+  listMyMemberships,
   listPendingRequests,
   rejectRequest,
   requestToJoin,
@@ -75,6 +77,7 @@ describe('crear grupo', () => {
     const { gid } = await setup();
     await assertFails(
       setDoc(doc(as('intruso'), 'groups', gid, 'members', 'intruso'), {
+        uid: 'intruso',
         alias: 'Yo',
         role: 'admin',
         status: 'approved',
@@ -106,6 +109,39 @@ describe('visibilidad: grupos invisibles', () => {
   });
 });
 
+describe('mis grupos', () => {
+  it('cada uno lista solo sus membresías: aprobadas con datos del grupo, pendientes sin ellos', async () => {
+    const { gid } = await setup(); // admin (aprobado) y ana (aprobada)
+    const code = await createInvite(as('admin'), 'admin', gid);
+    await requestToJoin(as('luis'), 'luis', code, 'Luis');
+
+    const ana = await listMyMemberships(as('ana'), 'ana');
+    expect(ana).toHaveLength(1);
+    expect(ana[0]).toMatchObject({ gid, status: 'approved', role: 'member', group: { name: 'Clase de 2.º A', status: 'active' } });
+
+    const luis = await listMyMemberships(as('luis'), 'luis');
+    expect(luis).toHaveLength(1);
+    expect(luis[0]).toMatchObject({ gid, status: 'pending' });
+    expect(luis[0].group).toBeUndefined(); // un pendiente no puede leer el grupo
+  });
+
+  it('un expulsado deja de verlo en "mis grupos"', async () => {
+    const { gid } = await setup();
+    await expelMember(as('admin'), gid, 'ana');
+    expect(await listMyMemberships(as('ana'), 'ana')).toEqual([]);
+  });
+
+  it('nadie puede listar las membresías de otro ni todas', async () => {
+    await setup();
+    await expect(listMyMemberships(as('extraño'), 'ana')).rejects.toThrow(); // pide las de ana siendo otro
+    await assertFails(getDocs(collectionGroup(as('ana'), 'members'))); // sin filtro
+  });
+
+  it('un usuario sin grupos recibe una lista vacía', async () => {
+    expect(await listMyMemberships(as('nadie'), 'nadie')).toEqual([]);
+  });
+});
+
 describe('invitaciones', () => {
   it('un código vigente permite enviar una solicitud', async () => {
     const gid = await createGroup(as('admin'), 'admin', 'Marta', NEW);
@@ -120,6 +156,7 @@ describe('invitaciones', () => {
     // ni saltándose la comprobación del cliente
     await assertFails(
       setDoc(doc(as('ana'), 'groups', gid, 'members', 'ana'), {
+        uid: 'ana',
         alias: 'Ana',
         role: 'member',
         status: 'pending',
@@ -142,6 +179,7 @@ describe('invitaciones', () => {
     const code1 = await createInvite(as('admin'), 'admin', g1);
     await assertFails(
       setDoc(doc(as('ana'), 'groups', g2, 'members', 'ana'), {
+        uid: 'ana',
         alias: 'Ana',
         role: 'member',
         status: 'pending',
@@ -151,11 +189,21 @@ describe('invitaciones', () => {
     );
   });
 
-  it('solo los administradores crean y revocan invitaciones, y no se listan', async () => {
+  it('solo los administradores crean y revocan invitaciones', async () => {
     const { gid, code } = await setup();
     await expect(createInvite(as('ana'), 'ana', gid)).rejects.toThrow();
     await expect(revokeInvite(as('ana'), code)).rejects.toThrow();
-    await assertFails(getDocs(collection(as('admin'), 'invites')));
+  });
+
+  it('un administrador lista las invitaciones de su grupo; nadie más, y no hay listado global', async () => {
+    const { gid, code } = await setup();
+    const own = await listInvites(as('admin'), gid);
+    expect(own.map((i) => i.code)).toContain(code);
+    await expect(listInvites(as('ana'), gid)).rejects.toThrow(); // miembro no admin
+    await expect(listInvites(as('extraño'), gid)).rejects.toThrow();
+    await assertFails(getDocs(collection(as('admin'), 'invites'))); // sin filtro por grupo
+    const other = await createGroup(as('otro'), 'otro', 'Luis', NEW);
+    await expect(listInvites(as('admin'), other)).rejects.toThrow(); // admin de otro grupo
   });
 
   it('la caducidad no puede pasar de 30 días', async () => {
@@ -181,6 +229,7 @@ describe('solicitudes y aprobación', () => {
     const code = await createInvite(as('admin'), 'admin', gid);
     const mk = (extra: object) =>
       setDoc(doc(as('ana'), 'groups', gid, 'members', 'ana'), {
+        uid: 'ana',
         alias: 'Ana',
         role: 'member',
         status: 'pending',

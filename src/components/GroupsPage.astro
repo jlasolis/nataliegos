@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Groups from './Groups.tsx';
+import type { Locale } from '../i18n';
+import '../styles/app.css';
+
+interface Props {
+  locale: Locale;
+  path: string;
+  loginHref: string;
+}
+const { locale, path, loginHref } = Astro.props;
+---
+
+<Layout locale={locale} path={path}>
+  <main class="acc-wrap">
+    <a class="acc-back" href={locale === 'en' ? '/en/' : '/'}>← nataliegos</a>
+    <Groups client:only="react" locale={locale} loginHref={loginHref} />
+  </main>
+</Layout>

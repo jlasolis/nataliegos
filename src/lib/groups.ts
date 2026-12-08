@@ -1,6 +1,7 @@
 import {
   Timestamp,
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
   getDoc,
@@ -69,6 +70,7 @@ export async function createGroup(db: Firestore, uid: string, adminAlias: string
     createdAt: serverTimestamp(),
   });
   batch.set(doc(db, 'groups', gid, 'members', uid), {
+    uid,
     alias: adminAlias.trim(),
     role: 'admin',
     status: 'approved',
@@ -90,6 +92,18 @@ export async function createInvite(db: Firestore, uid: string, gid: string, days
   return code;
 }
 
+export interface InviteInfo {
+  code: string;
+  expiresAt: Date;
+  revoked: boolean;
+}
+
+/** Invitaciones de un grupo (solo administradores). */
+export async function listInvites(db: Firestore, gid: string): Promise<InviteInfo[]> {
+  const snap = await getDocs(query(collection(db, 'invites'), where('gid', '==', gid)));
+  return snap.docs.map((d) => ({ code: d.id, expiresAt: d.data().expiresAt.toDate(), revoked: d.data().revoked }));
+}
+
 export const revokeInvite = (db: Firestore, code: string) => updateDoc(doc(db, 'invites', code), { revoked: true });
 
 /** Devuelve el grupo al que apunta un código vigente, o null si no existe, caducó o se revocó. */
@@ -106,6 +120,7 @@ export async function requestToJoin(db: Firestore, uid: string, code: string, al
   const gid = await resolveInvite(db, code);
   if (!gid) throw new Error('invite-invalid');
   await setDoc(doc(db, 'groups', gid, 'members', uid), {
+    uid,
     alias: alias.trim(),
     role: 'member',
     status: 'pending',
@@ -129,6 +144,35 @@ export const leaveGroup = rejectRequest; // mismo borrado; las reglas distinguen
 
 export const archiveGroup = (db: Firestore, gid: string) =>
   updateDoc(doc(db, 'groups', gid), { status: 'archived', archivedAt: serverTimestamp() });
+
+export interface Membership {
+  gid: string;
+  alias: string;
+  role: 'admin' | 'member';
+  status: 'pending' | 'approved';
+  /** Solo para membresías aprobadas: un pendiente no puede leer el grupo. */
+  group?: { name: string; type: GroupType; status: 'active' | 'archived' };
+}
+
+/** "Mis grupos": mis membresías (aprobadas y pendientes) y, para las aprobadas, los datos del grupo. */
+export async function listMyMemberships(db: Firestore, uid: string): Promise<Membership[]> {
+  const snap = await getDocs(query(collectionGroup(db, 'members'), where('uid', '==', uid)));
+  const mine = snap.docs
+    .map((d) => ({ gid: d.ref.parent.parent!.id, ...(d.data() as Omit<Member, 'uid'>) }))
+    .filter((m) => m.status !== 'expelled') as Omit<Membership, 'group'>[];
+  return Promise.all(
+    mine.map(async (m) => {
+      if (m.status !== 'approved') return m;
+      const g = await getDoc(doc(db, 'groups', m.gid));
+      return g.exists() ? { ...m, group: g.data() as Membership['group'] } : m;
+    }),
+  );
+}
+
+export async function getGroup(db: Firestore, gid: string) {
+  const g = await getDoc(doc(db, 'groups', gid));
+  return g.exists() ? (g.data() as { name: string; type: GroupType; status: 'active' | 'archived'; centre?: string; currency: string }) : null;
+}
 
 export async function listApprovedMembers(db: Firestore, gid: string): Promise<Member[]> {
   const snap = await getDocs(query(collection(db, 'groups', gid, 'members'), where('status', '==', 'approved')));

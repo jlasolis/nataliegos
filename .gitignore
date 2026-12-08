@@ -11,3 +11,7 @@ service-account*.json
 firestore-debug.log
 firebase-debug.log
 *-debug.log
+
+dist-e2e/
+
+tests-e2e/out-*.png

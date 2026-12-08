@@ -77,7 +77,8 @@ service cloud.firestore {
           (isOwner(uid)
             && !exists(groupPath(gid))
             && getAfter(groupPath(gid)).data.createdBy == request.auth.uid
-            && request.resource.data.keys().hasOnly(['alias', 'role', 'status', 'joinedAt'])
+            && request.resource.data.keys().hasOnly(['uid', 'alias', 'role', 'status', 'joinedAt'])
+            && request.resource.data.uid == uid
             && validAlias(request.resource.data.alias)
             && request.resource.data.role == 'admin'
             && request.resource.data.status == 'approved'
@@ -87,7 +88,8 @@ service cloud.firestore {
           (isOwner(uid)
             && exists(groupPath(gid))
             && groupActive(gid)
-            && request.resource.data.keys().hasOnly(['alias', 'role', 'status', 'inviteCode', 'requestedAt'])
+            && request.resource.data.keys().hasOnly(['uid', 'alias', 'role', 'status', 'inviteCode', 'requestedAt'])
+            && request.resource.data.uid == uid
             && validAlias(request.resource.data.alias)
             && request.resource.data.role == 'member'
             && request.resource.data.status == 'pending'
@@ -112,9 +114,16 @@ service cloud.firestore {
       }
     }
 
+    // "Mis grupos": consulta de grupo de colecciones limitada a las membresías propias
+    // (where uid == mi uid). Nadie puede listar membresías ajenas.
+    match /{path=**}/members/{memberId} {
+      allow list: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
     match /invites/{code} {
       allow get: if request.auth != null;
-      allow list: if false;
+      // Un administrador lista las invitaciones de su grupo (where gid == ...) para poder revocarlas.
+      allow list: if request.auth != null && isAdmin(resource.data.gid);
 
       allow create: if request.auth != null
         && code.size() >= 22

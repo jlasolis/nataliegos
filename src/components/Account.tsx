@@ -211,6 +211,7 @@ export default function Account({ privacyHref, locale }: { privacyHref: string; 
         <>
           <h1>{tp(locale, 'account.ready.title', { name: view.profile.displayName })}</h1>
           <p>{tr('account.ready.text')}</p>
+          <a className="acc-btn primary" href={locale === 'en' ? '/en/groups/' : '/grupos/'}>{tr('account.ready.groups')}</a>
           <button className="acc-btn" onClick={onSignOut(view.user)} disabled={busy}>{tr('account.signout')}</button>
           <Err />
         </>

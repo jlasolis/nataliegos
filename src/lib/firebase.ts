@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
 // Configuración web de Firebase: es pública por diseño (va en el cliente). La seguridad
 // la dan las reglas de Firestore y la restricción de la clave por dominio en Google Cloud.
@@ -14,3 +14,9 @@ const config = {
 const app = getApps()[0] ?? initializeApp(config);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// Solo para pruebas locales de extremo a extremo (nunca se activa en el build publicado).
+if (import.meta.env.PUBLIC_USE_EMULATORS === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}

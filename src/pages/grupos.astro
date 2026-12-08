@@ -1,0 +1,8 @@
+---
+import GroupsPage from '../components/GroupsPage.astro';
+
+// Misma puerta que el acceso: solo si se compila con PUBLIC_ENABLE_ACCOUNT=true.
+if (import.meta.env.PUBLIC_ENABLE_ACCOUNT !== 'true') return Astro.redirect('/');
+---
+
+<GroupsPage locale="es" path="/grupos/" loginHref="/acceso/" />

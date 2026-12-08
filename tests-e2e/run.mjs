@@ -1,0 +1,175 @@
+// Prueba de extremo a extremo: navegador real (Edge) contra los emuladores de Auth y Firestore
+// (con las reglas reales). Se ejecuta con `npm run test:e2e`.
+import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const OUT = 'dist-e2e';
+const PROJECT = 'nataliegos';
+const EDGE = [
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+].find(existsSync);
+// En local usa Edge; en CI (sin Edge) cae al Chromium que instala Playwright.
+const EXECUTABLE = process.env.E2E_CHROME ?? EDGE;
+
+// 1. Build con acceso activado y emuladores.
+const build = spawnSync('npx', ['astro', 'build', '--outDir', OUT], {
+  stdio: 'inherit',
+  shell: true,
+  env: { ...process.env, PUBLIC_ENABLE_ACCOUNT: 'true', PUBLIC_USE_EMULATORS: 'true' },
+});
+assert.equal(build.status, 0, 'el build de e2e falló');
+
+// 2. Servidor estático (con URLs limpias).
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  let file = join(OUT, path);
+  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+  if (!existsSync(file)) {
+    res.writeHead(404).end('not found');
+    return;
+  }
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
+});
+await new Promise((r) => server.listen(4410, '127.0.0.1', r));
+const BASE = 'http://127.0.0.1:4410';
+
+const browser = await chromium.launch({ ...(EXECUTABLE ? { executablePath: EXECUTABLE } : {}), headless: true });
+const step = (m) => console.log('  ✓ ' + m);
+
+/** Entra con enlace por email usando el emulador (sin buzón real) y completa el alta. */
+async function onboard(ctx, email, alias, { path = '/acceso/' } = {}) {
+  const page = await ctx.newPage();
+  page.on('dialog', (d) => d.accept());
+  page.on('pageerror', (e) => console.error('pageerror:', e.message));
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.error('console.' + m.type() + ':', m.text()));
+  // Los canales largos de Firestore se abortan al navegar: es normal, no un fallo.
+  page.on('requestfailed', (r) => r.failure()?.errorText !== 'net::ERR_ABORTED' && console.error('requestfailed:', r.url(), r.failure()?.errorText));
+  await page.goto(BASE + path);
+  await page.getByLabel('Tu email').fill(email);
+  await page.getByRole('button', { name: 'Enviarme el enlace' }).click();
+  await page.getByText('Te hemos enviado un enlace').waitFor();
+
+  const r = await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/oobCodes`);
+  const codes = (await r.json()).oobCodes.filter((c) => c.email === email && c.requestType === 'EMAIL_SIGNIN');
+  await page.goto(codes.at(-1).oobLink); // el emulador redirige a la app
+
+  await page.getByRole('heading', { name: 'Crea tu perfil' }).waitFor();
+  await page.getByLabel('Cómo quieres que te vea tu grupo').fill(alias);
+  await page.getByLabel(/Declaro tener al menos 14 años/).check();
+  await page.getByRole('button', { name: 'Crear perfil' }).click();
+
+  await page.getByRole('heading', { name: 'Guarda tu código de recuperación' }).waitFor();
+  const code = (await page.locator('.acc-code').innerText()).trim();
+  assert.match(code, /^([0-9A-Z]{4}-){7}[0-9A-Z]{4}$/, 'formato del código de recuperación');
+  // Opción de enviarlo por email: mailto a su propia dirección, en español, con el código.
+  const href = await page.getByRole('link', { name: 'Enviármelo por email' }).getAttribute('href');
+  assert.ok(href.startsWith('mailto:' + encodeURIComponent(email)), 'mailto a su propio email');
+  assert.ok(decodeURIComponent(href).includes(code), 'el email lleva el código');
+  assert.ok(decodeURIComponent(href).includes('Tu código de recuperación de nataliegos'), 'asunto en español');
+  const cont = page.getByRole('button', { name: 'Continuar' });
+  assert.equal(await cont.isDisabled(), true, 'no se puede continuar sin confirmar que lo ha guardado');
+  await page.getByLabel('Lo he guardado en un lugar seguro').check();
+  await cont.click();
+  await page.getByRole('heading', { name: new RegExp('Hola, ' + alias) }).waitFor();
+  return { page, code };
+}
+
+let failed = false;
+try {
+  console.log('Identidad y grupos de extremo a extremo');
+
+  // Marta con el navegador en INGLÉS: la página española debe seguir en español.
+  const marta = await browser.newContext({ locale: 'en-US' });
+  const { page: pm } = await onboard(marta, 'marta@example.com', 'Marta');
+  step('alta con enlace de email; el onboarding sale en español con el navegador en inglés');
+  step('código de recuperación: formato, mailto a su email, y no se continúa sin confirmar');
+
+  await pm.getByRole('link', { name: 'Ir a mis grupos' }).click();
+  await pm.getByText('Todavía no estás en ningún grupo').waitFor();
+  await pm.getByLabel('Nombre del grupo').fill('Clase 2.º A');
+  await pm.getByRole('button', { name: 'Crear grupo' }).click();
+  await pm.getByRole('heading', { name: 'Clase 2.º A' }).waitFor();
+  await pm.getByText('Solo hay un administrador').waitFor();
+  step('Marta crea el grupo y queda como administradora (aviso de un solo admin)');
+
+  await pm.getByRole('button', { name: /Crear invitación/ }).click();
+  await pm.locator('img.acc-qr').waitFor();
+  const link = (await pm.locator('.acc-link').innerText()).trim();
+  assert.match(link, /\/grupos\/\?c=[A-Za-z0-9_-]{22}$/, 'enlace de invitación con código de 128 bits');
+  step('invitación con QR y enlace');
+
+  // Ana solicita entrar.
+  const ana = await browser.newContext({ locale: 'es-ES' });
+  const { page: pa } = await onboard(ana, 'ana@example.com', 'Ana');
+  await pa.goto(link);
+  await pa.getByLabel('Tu alias en este grupo').fill('Ana (mamá de Leo)');
+  await pa.getByRole('button', { name: 'Enviar solicitud' }).click();
+  await pa.getByText('Solicitud enviada').waitFor();
+  await pa.goto(BASE + '/grupos/');
+  await pa.getByText('Solicitud pendiente de aprobación').waitFor();
+  step('Ana solicita entrar y ve su solicitud como pendiente, sin acceso al grupo');
+
+  // Marta aprueba.
+  await pm.reload();
+  await pm.getByRole('heading', { name: /Solicitudes pendientes/ }).waitFor();
+  await pm.getByText('Ana (mamá de Leo)').waitFor();
+  await pm.getByRole('button', { name: 'Aprobar' }).click();
+  await pm.getByRole('heading', { name: 'Participantes (2)' }).waitFor();
+  await pa.reload();
+  await pa.getByRole('link', { name: 'Abrir' }).waitFor();
+  step('Marta aprueba y Ana ya ve el grupo');
+
+  // Revocar la invitación: el enlace deja de valer.
+  await pm.getByRole('button', { name: 'Revocar' }).first().click();
+  await pm.getByText('Revocada').waitFor();
+  const luis = await browser.newContext({ locale: 'es-ES' });
+  const { page: pl } = await onboard(luis, 'luis@example.com', 'Luis');
+  await pl.goto(link);
+  await pl.getByText('Este código no es válido').waitFor();
+  step('invitación revocada: un tercero ya no puede usarla');
+
+  // Un no miembro no accede al grupo por URL directa.
+  const gid = new URL(pm.url()).searchParams.get('g');
+  await pl.goto(BASE + `/grupos/?g=${gid}`);
+  await pl.getByText('No tienes acceso a este grupo').waitFor();
+  step('un no miembro no accede al grupo por URL directa');
+
+  // Marta expulsa a Ana.
+  await pm.getByRole('button', { name: 'Expulsar' }).click();
+  await pm.getByRole('heading', { name: 'Participantes (1)' }).waitFor();
+  await pa.goto(BASE + '/grupos/');
+  await pa.getByText('Todavía no estás en ningún grupo').waitFor();
+  await pa.goto(BASE + `/grupos/?g=${gid}`);
+  await pa.getByText('No tienes acceso a este grupo').waitFor();
+  step('Ana, expulsada, deja de ver el grupo');
+
+  // Archivar.
+  await pm.setViewportSize({ width: 420, height: 1100 });
+  await pm.screenshot({ path: 'tests-e2e/out-detalle.png', fullPage: true }); // revisión visual manual
+  await pm.getByRole('button', { name: 'Archivar grupo' }).click();
+  await pm.getByText('Este grupo está archivado').waitFor();
+  assert.equal(await pm.getByRole('button', { name: /Crear invitación/ }).count(), 0, 'sin acciones tras archivar');
+  step('grupo archivado: solo lectura');
+
+  // La versión inglesa sale en inglés aunque el navegador esté en español.
+  const en = await browser.newContext({ locale: 'es-ES' });
+  const pe = await en.newPage();
+  await pe.goto(BASE + '/en/access/');
+  await pe.getByRole('heading', { name: 'Sign in to nataliegos' }).waitFor();
+  step('la versión inglesa sale en inglés con el navegador en español');
+
+  console.log('\nTodo correcto.');
+} catch (e) {
+  failed = true;
+  console.error('\nFALLO:', e);
+} finally {
+  await browser.close();
+  server.close();
+}
+process.exit(failed ? 1 : 0);
