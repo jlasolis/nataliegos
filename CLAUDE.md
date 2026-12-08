@@ -13,7 +13,7 @@ Alcance del MVP (spec, "Fases"): Identidad, Grupos y membresía, Eventos y RSVP,
 - **Astro 5** (estático) + **React 19** para islas interactivas · TypeScript estricto
 - **Firebase** (proyecto propio de nataliegos, nunca el de otros proyectos): Hosting, y cuando toque, Auth, Firestore y Cloud Functions programadas para la purga
 - **Tests**: Vitest · **CI/CD**: GitHub Actions → Firebase Hosting
-- Decisión de stack y alojamiento tomada por Jorge el 2026-12-08. La spec sigue listando "alojamiento y quién asume el coste" como decisión abierta.
+- Decisión de stack y alojamiento tomada por Jorge el 2026-12-08: Firebase (Hosting y Cloud Functions) operado por Clica, que asume el coste. Recogido en la spec. Google actúa como encargado de tratamiento: debe constar en el registro de actividades.
 
 ## Comandos
 
@@ -76,5 +76,5 @@ Cualquier cambio que rompa una de estas se detiene y se plantea a Jorge antes de
 
 - Crear el proyecto Firebase de nataliegos y configurar secret/variable de GitHub.
 - Service worker y iconos PNG (192/512) para instalabilidad PWA completa; hoy solo manifest + icono SVG.
-- Decisiones abiertas de la spec (total visible al anfitrión, tramos de importe fuera de la zona euro, alojamiento y coste).
+- Tablas de tramos de importe para monedas distintas del euro (se definen al añadir cada moneda).
 - Plantilla de política de privacidad y registro de actividades de tratamiento (exigidos por la spec).

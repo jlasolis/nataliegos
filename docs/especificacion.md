@@ -115,7 +115,7 @@ Cada evento se crea en modo anfitrión o en modo sorpresa, y ese modo decide qui
 | Quién lo crea | El homenajeado (con edad mínima) o su entorno | Cualquier participante, para un tercero |
 | Homenajeado en la app | Puede estar y ser anfitrión | Puede no estar; si está, queda excluido |
 | Lista de deseos | La publica el anfitrión | No hay; proponen los participantes |
-| Lo que ve el anfitrión | Asistencia, opciones reservadas, regalo final | Todo lo del evento salvo aportaciones individuales |
+| Lo que ve el anfitrión | Asistencia, opciones reservadas, total del bote (con 3 o más aportaciones), regalo final | Todo lo del evento salvo aportaciones individuales |
 | Lo que ve el homenajeado | Igual que el anfitrión | Nada |
 
 **Requisitos**
@@ -274,8 +274,8 @@ Se emite un único registro de resumen por evento cerrado, sin ningún identific
 | Opciones propuestas | 1, 2 a 3, 4 o más |
 | Categoría ganadora | lista cerrada |
 | Aportaciones | 1 a 2, 3 a 5, 6 a 10, 11 a 20, más de 20 |
-| Total del bote (EUR) | menos de 50, 50 a 100, 100 a 200, 200 a 400, 400 a 800, más de 800 |
-| Aportación media (EUR) | menos de 5, 5 a 10, 10 a 20, 20 a 35, 35 a 50, 50 a 100, más de 100 |
+| Total del bote (tramos por moneda) | En EUR: menos de 50, 50 a 100, 100 a 200, 200 a 400, 400 a 800, más de 800 |
+| Aportación media (tramos por moneda) | En EUR: menos de 5, 5 a 10, 10 a 20, 20 a 35, 35 a 50, 50 a 100, más de 100 |
 | Dispersión | baja, media, alta (coeficiente de variación por debajo de 0,2, de 0,2 a 0,5, por encima de 0,5) |
 | Resultado | completado, con sobrante, no alcanzado, cancelado |
 
@@ -332,12 +332,12 @@ Nadie, salvo el gestor, ve aportaciones individuales, y ni siquiera el gestor la
 | Proponer opciones | Sí | Sí | Sí | Sí | No | No | No |
 | Votar modelo, cuota u opción | Sí | Sí | No | Sí | No | No | No |
 | Aportar | Sí | Sí | No | Sí | No | No | No |
-| Ver total del bote (3 o más aportaciones) | Sí | Sí | Según modo | Sí | No | No | Sí |
+| Ver total del bote (3 o más aportaciones) | Sí | Sí | Sí | Sí | No | No | Sí |
 | Ver aportaciones individuales | No | Solo la suya | No | Sí, hasta el cierre | No | No | No |
 | Ver quién ha votado qué | No | Solo lo suyo | No | No | No | No | No |
 | Cerrar bote | No | No | No | Sí | No | No | No |
 
-En modo anfitrión, el anfitrión ve el total solo si los participantes lo permiten al abrir el bote; por defecto ve únicamente el regalo final.
+En modo anfitrión, el anfitrión ve el total del bote por defecto (con 3 o más aportaciones, como el resto del grupo). Los participantes pueden ocultárselo al abrir el bote; en ese caso ve únicamente el regalo final.
 
 ## Sostenibilidad y monetización prevista
 
@@ -403,9 +403,10 @@ El MVP cubre el caso de la guardería completo; las fases siguientes añaden rob
 | Forma de entrega | PWA (web instalable) |
 | Pérdida del dispositivo | La clave privada se recupera en un dispositivo nuevo sin que el servidor la vea en claro |
 | Idiomas | Preparada para internacionalización desde el MVP |
+| Total del bote para el anfitrión | En modo anfitrión lo ve por defecto (con 3 o más aportaciones); los participantes pueden ocultarlo al abrir el bote |
+| Tramos de importe en la analítica | Tramos definidos por moneda, sin conversión con tipo de cambio. Los de EUR son los de la tabla; cada moneda nueva añade su tabla al esquema publicado |
+| Alojamiento del servicio de referencia | Firebase (Hosting y Cloud Functions), operado por Clica, que asume el coste |
 
 ### Decisiones abiertas
 
-- [ ] Si el anfitrión puede ver el total por defecto en modo anfitrión.
-- [ ] Tramos de importe fuera de la zona euro: tramos por moneda o normalizados a euros con tipo de cambio mensual.
-- [ ] Alojamiento del servicio de referencia y quién asume su coste.
+Ninguna por ahora.
