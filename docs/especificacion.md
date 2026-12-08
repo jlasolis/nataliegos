@@ -69,7 +69,7 @@ El acceso es solo con SSO o sin contraseña, y la cuenta exige la edad mínima d
 
 **Requisitos**
 
-- Inicio de sesión con Google y Apple (OIDC).
+- Inicio de sesión con Google (OIDC). Apple queda fuera del MVP, porque exige cuenta de Apple Developer, y pasa a la Fase 2.
 - Alternativas: enlace mágico por email y passkeys. Nunca contraseñas.
 - Declaración de edad mínima al registrarse: 14 años en España (LOPDGDD, art. 7), configurable por país. Sin fecha de nacimiento.
 - Cada usuario genera en su dispositivo un par de claves para el cifrado de aportaciones. La clave privada nunca sale del dispositivo en claro. Para recuperarla tras perder el dispositivo, se guarda en el servidor una copia cifrada con una clave derivada de la passkey del usuario (extensión PRF de WebAuthn), que se sincroniza con su cuenta de Google o Apple. Como alternativa, una frase de recuperación que solo conoce el usuario.
@@ -78,7 +78,7 @@ El acceso es solo con SSO o sin contraseña, y la cuenta exige la edad mínima d
 
 **Criterios de aceptación**
 
-- [ ] Un usuario puede registrarse con Google, Apple o enlace mágico sin crear contraseña.
+- [ ] Un usuario puede registrarse con Google o enlace mágico (y con Apple, desde la Fase 2) sin crear contraseña.
 - [ ] Un usuario que declara una edad inferior a la mínima de su país no puede completar el registro.
 - [ ] El email de un usuario no aparece en ninguna respuesta de la API dirigida a otro usuario.
 - [ ] Al borrar la cuenta, sus participaciones quedan anonimizadas y sus claves revocadas en menos de 24 horas.
@@ -404,7 +404,7 @@ El MVP cubre el caso de la guardería completo; las fases siguientes añaden rob
 ### Fases
 
 1. **MVP:** Identidad, Grupos y membresía, Eventos y RSVP, Regalos y botes con votación de opción y modelos Libre y Cuota igual, cifrado de aportaciones con recuperación de clave, purga automática, avisos por email, PWA preparada para internacionalización con español e inglés.
-2. **Fase 2:** cuota votada, sugerida y libre, techo, botes paralelos y por prioridad, push, invitados externos, hogares con varios tutores, analítica agregada y panel público.
+2. **Fase 2:** cuota votada, sugerida y libre, techo, botes paralelos y por prioridad, push, acceso con Apple, invitados externos, hogares con varios tutores, analítica agregada y panel público.
 3. **Fase 3:** firma ciega para votos, privacidad diferencial, fuente de opciones intercambiable (catálogos externos), traducciones adicionales de la comunidad y regla de edad por país.
 4. **Fase 4 (prevista, sin desarrollar):** instancias con marca propia y catálogo de regalos patrocinado, según la sección de sostenibilidad. Solo se activa si una empresa lo solicita.
 
@@ -419,6 +419,9 @@ El MVP cubre el caso de la guardería completo; las fases siguientes añaden rob
 | Total del bote para el anfitrión | En modo anfitrión lo ve por defecto (con 3 o más aportaciones); los participantes pueden ocultarlo al abrir el bote |
 | Tramos de importe en la analítica | Tramos definidos por moneda, sin conversión con tipo de cambio. Los de EUR son los de la tabla; cada moneda nueva añade su tabla al esquema publicado |
 | Alojamiento del servicio de referencia | Firebase (Hosting y Cloud Functions), operado por Clica, que asume el coste |
+| Región de los datos | Madrid (`europe-southwest1`) para Firestore y Cloud Functions |
+| Envío de avisos por email | Brevo |
+| Acceso con Apple | Fuera del MVP (no hay cuenta de Apple Developer); Fase 2 |
 
 ### Decisiones abiertas
 

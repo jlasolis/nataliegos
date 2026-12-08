@@ -13,7 +13,7 @@ Alcance del MVP (spec, "Fases"): Identidad, Grupos y membresía, Eventos y RSVP,
 - **Astro 7** (estático; Node ≥22.23.4) + **React 19** para islas interactivas · TypeScript estricto
 - **Firebase** (proyecto propio de nataliegos, nunca el de otros proyectos): Hosting, y cuando toque, Auth, Firestore y Cloud Functions programadas para la purga
 - **Tests**: Vitest · **CI/CD**: GitHub Actions → Firebase Hosting
-- Decisión de stack y alojamiento tomada por Jorge el 2026-12-08: Firebase (Hosting y Cloud Functions) operado por Clica, que asume el coste. Recogido en la spec. Google actúa como encargado de tratamiento: debe constar en el registro de actividades.
+- Decisión de stack y alojamiento tomada por Jorge el 2026-12-08: Firebase (Hosting y Cloud Functions) operado por Clica, que asume el coste. Recogido en la spec. Región de datos: Madrid (`europe-southwest1`) para Firestore y Functions. Avisos por email: Brevo. Acceso con Apple fuera del MVP. Cloud Functions exige plan Blaze (facturación aún desactivada, 2026-12-08). Google actúa como encargado de tratamiento: debe constar en el registro de actividades.
 
 ## Comandos
 

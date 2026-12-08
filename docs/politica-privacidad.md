@@ -18,7 +18,7 @@ Clica Online Soluciones S.L., CIF B87340477. Domicilio a efectos de notificacion
 
 | Dato | Para qué | Base jurídica **[VERIFICAR]** | Cuánto se conserva |
 | --- | --- | --- | --- |
-| Email y nombre visible de tu cuenta, proveedor de acceso (Google, Apple o enlace mágico) | Crear y mantener tu cuenta; enviarte avisos | Ejecución del servicio que solicitas | Hasta que borres tu cuenta; borrado en menos de 24 horas |
+| Email y nombre visible de tu cuenta, proveedor de acceso (Google o enlace mágico) | Crear y mantener tu cuenta; enviarte avisos | Ejecución del servicio que solicitas | Hasta que borres tu cuenta; borrado en menos de 24 horas |
 | Declaración de tener 14 años o más (sin fecha de nacimiento) | Cumplir la edad mínima de consentimiento digital (LOPDGDD, art. 7) | Obligación legal | Mientras exista la cuenta |
 | Alias dentro de cada grupo, tipo de participante, estado de la solicitud | Gestionar la pertenencia al grupo | Ejecución del servicio | Hasta 30 días después de archivar el grupo |
 | Homenajeado: nombre de pila o alias, día y mes, tramo de edad | Organizar el evento | Ejecución del servicio; consentimiento del tutor si es menor **[VERIFICAR]** | Hasta el archivo del grupo o borrado por su tutor |
@@ -32,9 +32,9 @@ No guardamos fotos, apellidos del homenajeado, su fecha de nacimiento completa n
 
 ## Quién más interviene
 
-- **Google Cloud / Firebase** (alojamiento, base de datos, funciones, autenticación): encargado del tratamiento **[VERIFICAR: entidad contratante, región de los datos y condiciones de transferencia internacional]**.
-- **Google y Apple**, si inicias sesión con ellos: tratan tus datos de acceso como responsables independientes, según sus propias políticas.
-- **Proveedor de envío de emails**: **[PENDIENTE de elegir; no consta en la spec]**.
+- **Google Cloud / Firebase** (alojamiento, base de datos, funciones, autenticación): encargado del tratamiento. Los datos se almacenan en Madrid (`europe-southwest1`). **[VERIFICAR: entidad contratante y condiciones de transferencia internacional]**.
+- **Google**, si inicias sesión con tu cuenta de Google: trata tus datos de acceso como responsable independiente, según su propia política.
+- **Brevo** (envío de avisos por email): encargado del tratamiento **[VERIFICAR: entidad contratante, ubicación y contrato de encargado]**.
 
 No vendemos ni cedemos datos a nadie más.
 
