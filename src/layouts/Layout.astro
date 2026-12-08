@@ -10,6 +10,13 @@ const { locale } = Astro.props;
 <!doctype html>
 <html lang={locale}>
   <head>
+    <script is:inline>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js');
+    });
+  }
+</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={t(locale, 'app.tagline')} />
@@ -17,6 +24,7 @@ const { locale } = Astro.props;
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>{t(locale, 'app.name')}</title>
+
   </head>
   <body>
     <slot />
