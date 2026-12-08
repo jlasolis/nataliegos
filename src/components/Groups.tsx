@@ -289,7 +289,7 @@ function Detail({ ctx, gid, eid }: { ctx: Ctx; gid: string; eid: string | null }
 
   const date = (d: Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d);
 
-  if (eid) return <EventView locale={locale} user={user} gid={gid} eid={eid} members={members} />;
+  if (eid) return <EventView locale={locale} user={user} gid={gid} eid={eid} members={members} currency={group.currency} isAdmin={isAdmin} />;
 
   return (
     <>

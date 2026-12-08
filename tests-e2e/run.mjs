@@ -187,6 +187,76 @@ try {
     await pm.getByText(/Sí: 1 · Quizá: 0 · No: 0 · Sin responder: 1 · Personas: 2/).waitFor();
   });
   step('RSVP: Ana responde que sí con 2 personas y la creadora ve el recuento');
+  const evUrl = pm.url();
+  const eidMarta = new URL(evUrl).searchParams.get('e');
+
+  // ---- Regalo y bote: ideas, gestor, votación, aportación cifrada, cierre y purga.
+  await pa.reload();
+  await pa.getByRole('heading', { name: 'Cumpleaños de Marta' }).waitFor();
+  await pa.getByRole('button', { name: 'Proponer una idea' }).click();
+  await pa.getByRole('button', { name: 'Añadir idea' }).click();
+  await pa.getByText('Este campo es obligatorio.').waitFor();
+  await pa.getByText('Escribe un precio válido').waitFor();
+  await pa.getByLabel('Qué regalar').fill('Lego');
+  await pa.getByLabel('Precio estimado').fill('49,90');
+  await pa.getByRole('button', { name: 'Añadir idea' }).click();
+  await pa.getByText('Lego').first().waitFor();
+  step('proponer una idea: avisa de lo que falta y la idea aparece con su precio');
+
+  await pm.goto(evUrl);
+  await pm.getByRole('button', { name: 'Ofrecerme como gestor del bote' }).click();
+  await pm.getByLabel('Cómo se aporta').selectOption('equal');
+  await pm.getByRole('button', { name: 'Proponer el bote' }).click();
+  await pm.getByText('Escribe un objetivo válido').waitFor();
+  await pm.getByText('Este campo es obligatorio.').waitFor(); // fecha límite
+  await pm.getByLabel(/^Objetivo/).fill('60');
+  await pm.getByLabel('Fecha límite para aportar').fill('2037-06-01T18:00');
+  await pm.getByRole('button', { name: 'Proponer el bote' }).click();
+  await pm.getByText('Gestiona el bote: Marta').waitFor();
+  step('Marta se ofrece como gestora (cuota igual, objetivo 60) con avisos de campos vacíos');
+
+  await pa.reload();
+  await pa.getByLabel('Votación de la idea de regalo').selectOption({ label: 'Lego' });
+  await pa.getByRole('button', { name: 'Votar' }).click();
+  await pa.getByText('Ya has votado').waitFor();
+  step('Ana vota una idea y queda registrado que ya votó');
+
+  // El plazo de votación es de 48 h: se adelanta con el emulador (token "owner" salta las reglas).
+  const gidP = new URL(evUrl).searchParams.get('g');
+  const docUrl = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/groups/${gidP}/events/${eidMarta}`;
+  const owner = { authorization: 'Bearer owner', 'content-type': 'application/json' };
+  const patch = await fetch(`${docUrl}/pot/main?updateMask.fieldPaths=votingEndsAt`, {
+    method: 'PATCH', headers: owner,
+    body: JSON.stringify({ fields: { votingEndsAt: { timestampValue: new Date(Date.now() - 5000).toISOString() } } }),
+  });
+  assert.equal(patch.status, 200, 'se adelantó el fin de la votación');
+
+  await pm.reload();
+  await pm.getByRole('heading', { name: 'Resultado de la votación' }).waitFor();
+  await pm.getByRole('button', { name: 'Abrir el bote con esta idea' }).click();
+  await pm.getByText('Idea elegida: Lego').waitFor();
+  step('terminada la votación, la gestora ve el resultado y abre el bote con la idea elegida');
+
+  await pa.reload();
+  await pa.getByText(/Tu cuota: 30,00/).waitFor(); // 60 € entre 2 personas
+  await pa.getByRole('button', { name: 'Comprometerme' }).click();
+  await pa.getByText('Te has comprometido').waitFor();
+  step('Ana se compromete con su cuota; la aportación se cifra en su dispositivo');
+
+  await pm.reload();
+  await pm.getByText('Ana (mamá de Leo) · 30,00').waitFor(); // solo la gestora descifra alias e importe
+  const stored = await (await fetch(`${docUrl}/pledges`, { headers: owner })).json();
+  assert.equal(stored.documents.length, 1);
+  assert.deepEqual(Object.keys(stored.documents[0].fields).sort(), ['sealed', 'status'], 'el servidor solo guarda texto cifrado y estado: ni autor ni importe');
+  await pm.getByRole('button', { name: 'Marcar recibida' }).click();
+  await pm.getByText('Recibida').first().waitFor();
+  await pm.getByRole('button', { name: 'Cerrar el bote' }).click();
+  await pm.getByText('Bote cerrado.').waitFor();
+  await pm.getByText(/Con menos de 3 aportaciones no se publica el total/).waitFor();
+  const after = await (await fetch(`${docUrl}/pledges`, { headers: owner })).json();
+  assert.deepEqual(after, {}, 'tras cerrar no queda ningún sobre cifrado');
+  step('la gestora descifra, marca recibida y cierra: sin total (menos de 3) y sin sobres en el servidor');
+
   await pm.goto(BASE + `/grupos/?g=${gidEv}`);
 
   // Revocar la invitación: el enlace deja de valer.

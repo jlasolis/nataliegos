@@ -70,3 +70,17 @@ describe('claves de identidad', () => {
     expect(normalizeRecoveryCode('abco-il1z')).toBe('ABC0111Z');
   });
 });
+
+describe('sobres cifrados para el gestor', () => {
+  it('solo la clave del gestor abre el sobre y el texto cifrado no contiene el importe ni el alias', async () => {
+    const { sealEnvelope, openEnvelope } = await import('../src/lib/crypto');
+    const manager = await generateIdentityKeys();
+    const other = await generateIdentityKeys();
+    const sealed = await sealEnvelope(manager.publicKeyJwk, { alias: 'Ana', cents: 1234 });
+    expect(atob(sealed)).not.toContain('Ana');
+    expect(await openEnvelope(manager.privateKey, sealed)).toEqual({ alias: 'Ana', cents: 1234 });
+    await expect(openEnvelope(other.privateKey, sealed)).rejects.toThrow();
+    // Dos sobres iguales producen textos distintos (clave efímera e IV nuevos).
+    expect(await sealEnvelope(manager.publicKeyJwk, { alias: 'Ana', cents: 1234 })).not.toBe(sealed);
+  });
+});

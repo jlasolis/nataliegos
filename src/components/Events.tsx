@@ -18,6 +18,7 @@ import {
   type Invitation,
 } from '../lib/events';
 import type { Member } from '../lib/groups';
+import GiftPot from './GiftPot';
 import { t, tp, type Locale, type MessageKey } from '../i18n';
 
 interface Props {
@@ -96,7 +97,7 @@ export function GroupEvents({ locale, user, gid, members, archived }: Props) {
 
 function NewEventForm({ locale, user, gid, members, onDone, onCancel }: Omit<Props, 'archived'> & { onDone: () => Promise<void>; onCancel: () => void }) {
   const tr = (k: MessageKey) => t(locale, k);
-  const { busy, error, setError, run } = useBusy();
+  const { busy, error, run } = useBusy();
   const [name, setName] = useState('');
   const [day, setDay] = useState(1);
   const [month, setMonth] = useState(1);
@@ -217,7 +218,7 @@ function NewEventForm({ locale, user, gid, members, onDone, onCancel }: Omit<Pro
 }
 
 /** Vista de un cumpleaños: respuesta del invitado y asistencia para quien lo creó. */
-export function EventView({ locale, user, gid, eid, members }: { locale: Locale; user: User; gid: string; eid: string; members: Member[] }) {
+export function EventView({ locale, user, gid, eid, members, currency, isAdmin }: { locale: Locale; user: User; gid: string; eid: string; members: Member[]; currency: string; isAdmin: boolean }) {
   const tr = (k: MessageKey) => t(locale, k);
   const [ev, setEv] = useState<EventDoc | null | undefined>(undefined);
   const [mine, setMine] = useState<Invitation | null>(null);
@@ -292,6 +293,11 @@ export function EventView({ locale, user, gid, eid, members }: { locale: Locale;
             {tr('events.rsvp.save')}
           </button>
         </section>
+      )}
+
+      {mine && (
+        <GiftPot locale={locale} user={user} gid={gid} eid={eid} members={members} currency={currency}
+          honoreeUid={ev.honoree.uid} active={active} isAdmin={isAdmin} />
       )}
 
       {isCreator && (

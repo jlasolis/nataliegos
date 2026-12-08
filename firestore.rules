@@ -40,6 +40,64 @@ service cloud.firestore {
     function invitationPath(gid, eid, uid) {
       return /databases/$(database)/documents/groups/$(gid)/events/$(eid)/invitations/$(uid);
     }
+    function potPath(gid, eid) {
+      return /databases/$(database)/documents/groups/$(gid)/events/$(eid)/pot/main;
+    }
+    function optionPath(gid, eid, oid) {
+      return /databases/$(database)/documents/groups/$(gid)/events/$(eid)/options/$(oid);
+    }
+    function invited(gid, eid) {
+      return isMember(gid) && exists(invitationPath(gid, eid, request.auth.uid));
+    }
+    function eventActive(gid, eid) {
+      return get(eventPath(gid, eid)).data.status == 'active';
+    }
+    // El homenajeado (que en modo anfitrión sí ve el evento) no vota, no aporta ni gestiona.
+    function notHonoree(gid, eid) {
+      let h = get(eventPath(gid, eid)).data.honoree;
+      return !('uid' in h) || h.uid != request.auth.uid;
+    }
+    function isPotManager(gid, eid) {
+      return request.auth != null && get(potPath(gid, eid)).data.managerUid == request.auth.uid;
+    }
+    function potStatus(gid, eid) {
+      return get(potPath(gid, eid)).data.status;
+    }
+    function potDone(gid, eid) {
+      return potStatus(gid, eid) in ['closed', 'cancelled'];
+    }
+    function validOption(o) {
+      return o.keys().hasOnly(['title', 'category', 'estimatedCents', 'link', 'proposedBy', 'createdAt'])
+        && o.keys().hasAll(['title', 'category', 'estimatedCents', 'proposedBy', 'createdAt'])
+        && o.title is string && o.title.size() >= 1 && o.title.size() <= 80
+        && o.category in ['books', 'toys', 'creative', 'clothing', 'accessories', 'tech', 'experiences',
+                          'sport', 'home', 'beauty', 'food', 'giftcard', 'donation', 'other']
+        && o.estimatedCents is int && o.estimatedCents >= 0 && o.estimatedCents <= 100000000
+        && (!('link' in o) || (o.link is string && o.link.size() <= 300
+                               && (o.link.matches('https?://.*'))))
+        && o.proposedBy == request.auth.uid
+        && o.createdAt == request.time;
+    }
+    function validPot(p) {
+      return p.keys().hasOnly(['managerUid', 'managerPublicKey', 'model', 'targetCents', 'currency', 'deadline',
+                               'leftover', 'status', 'votingEndsAt', 'createdAt'])
+        && p.keys().hasAll(['managerUid', 'managerPublicKey', 'model', 'currency', 'deadline',
+                            'leftover', 'status', 'votingEndsAt', 'createdAt'])
+        && p.managerUid == request.auth.uid
+        && p.managerPublicKey is map
+        && p.managerPublicKey.keys().hasAll(['kty', 'crv', 'x', 'y'])
+        && !('d' in p.managerPublicKey)
+        && p.model in ['free', 'equal']
+        && (!('targetCents' in p) || (p.targetCents is int && p.targetCents > 0 && p.targetCents <= 100000000))
+        && (p.model == 'free' || 'targetCents' in p)
+        && p.currency is string && p.currency.size() == 3
+        && p.deadline is timestamp && p.deadline > request.time
+        && p.leftover in ['upgrade', 'refund']
+        && p.status == 'voting'
+        && p.votingEndsAt is timestamp && p.votingEndsAt > request.time
+        && p.votingEndsAt <= request.time + duration.value(48, 'h')
+        && p.createdAt == request.time;
+    }
     function validHonoree(h, gid) {
       return h is map
         && h.keys().hasOnly(['name', 'day', 'month', 'ageRange', 'isMinor', 'uid'])
@@ -208,6 +266,107 @@ service cloud.firestore {
                 : (request.resource.data.attendees >= 1 && request.resource.data.attendees <= 20))
             && request.resource.data.respondedAt == request.time;
           allow delete: if false;
+        }
+
+        match /options/{oid} {
+          allow get, list: if invited(gid, eid);
+          allow create: if invited(gid, eid) && eventActive(gid, eid) && validOption(request.resource.data);
+          allow update, delete: if false;
+        }
+
+        // Un único bote por evento (pot/main). Uno cancelado se puede retirar para abrir otro.
+        match /pot/{pid} {
+          allow get: if pid == 'main' && invited(gid, eid);
+          allow list: if false;
+
+          allow create: if pid == 'main' && invited(gid, eid) && eventActive(gid, eid) && notHonoree(gid, eid)
+            && validPot(request.resource.data);
+
+          allow update: if pid == 'main' && isMember(gid) && (
+            (resource.data.managerUid == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['status', 'chosenOid', 'publishedCount', 'publishedTotalCents', 'closedAt'])
+              && (
+                (resource.data.status == 'voting' && request.resource.data.status == 'open'
+                  && request.time >= resource.data.votingEndsAt
+                  && request.resource.data.chosenOid is string
+                  && exists(optionPath(gid, eid, request.resource.data.chosenOid)))
+                || (resource.data.status == 'voting' && request.resource.data.status == 'cancelled')
+                || (resource.data.status == 'open' && request.resource.data.status in ['open', 'cancelled'])
+                || (resource.data.status == 'open' && request.resource.data.status == 'closed'
+                    && request.resource.data.closedAt == request.time
+                    && request.resource.data.publishedCount is int)
+              )
+              // El total solo se publica con 3 o más aportaciones.
+              && (!('publishedTotalCents' in request.resource.data)
+                  || (request.resource.data.publishedTotalCents is int
+                      && request.resource.data.publishedTotalCents >= 0
+                      && request.resource.data.publishedCount is int
+                      && request.resource.data.publishedCount >= 3))
+              && (!('publishedCount' in request.resource.data)
+                  || (request.resource.data.publishedCount is int && request.resource.data.publishedCount >= 0))
+              && (!('chosenOid' in request.resource.data)
+                  || request.resource.data.chosenOid == resource.data.get('chosenOid', request.resource.data.chosenOid)))
+            // Un administrador del grupo puede cancelar un bote (p. ej. si el gestor se fue).
+            || (isAdmin(gid)
+                && resource.data.status in ['voting', 'open']
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                && request.resource.data.status == 'cancelled'));
+
+          // Un bote cancelado no guarda nada: cualquier invitado puede retirarlo para abrir otro.
+          allow delete: if pid == 'main' && invited(gid, eid) && resource.data.status == 'cancelled';
+        }
+
+        // Votos de opción: el valor se guarda sin identificador; el "ya votó" va aparte.
+        match /votes/{vid} {
+          allow create: if invited(gid, eid) && notHonoree(gid, eid)
+            && potStatus(gid, eid) == 'voting' && request.time < get(potPath(gid, eid)).data.votingEndsAt
+            && request.resource.data.keys().hasOnly(['oid'])
+            && request.resource.data.oid is string
+            && exists(optionPath(gid, eid, request.resource.data.oid))
+            && !exists(/databases/$(database)/documents/groups/$(gid)/events/$(eid)/voteReceipts/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/groups/$(gid)/events/$(eid)/voteReceipts/$(request.auth.uid));
+          // Los resultados solo se leen al terminar la votación.
+          allow get, list: if isPotManager(gid, eid) && request.time >= get(potPath(gid, eid)).data.votingEndsAt
+            || (isAdmin(gid) && potDone(gid, eid));
+          allow update: if false;
+          allow delete: if (isPotManager(gid, eid) || isAdmin(gid)) && potDone(gid, eid);
+        }
+        match /voteReceipts/{uid} {
+          allow get: if isOwner(uid);
+          allow list: if isPotManager(gid, eid) || (isAdmin(gid) && potDone(gid, eid));
+          allow create: if isOwner(uid) && invited(gid, eid) && notHonoree(gid, eid)
+            && potStatus(gid, eid) == 'voting' && request.time < get(potPath(gid, eid)).data.votingEndsAt
+            && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == uid;
+          allow update: if false;
+          allow delete: if (isPotManager(gid, eid) || isAdmin(gid)) && potDone(gid, eid);
+        }
+
+        // Aportaciones: solo texto cifrado para el gestor, sin autor ni marca de tiempo.
+        match /pledges/{pid} {
+          allow create: if invited(gid, eid) && notHonoree(gid, eid)
+            && potStatus(gid, eid) == 'open' && request.time < get(potPath(gid, eid)).data.deadline
+            && request.resource.data.keys().hasOnly(['sealed', 'status'])
+            && request.resource.data.sealed is string
+            && request.resource.data.sealed.size() >= 1 && request.resource.data.sealed.size() <= 4000
+            && request.resource.data.status == 'pending'
+            && !exists(/databases/$(database)/documents/groups/$(gid)/events/$(eid)/pledgeReceipts/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/groups/$(gid)/events/$(eid)/pledgeReceipts/$(request.auth.uid));
+          allow get, list: if isPotManager(gid, eid) || (isAdmin(gid) && potDone(gid, eid));
+          allow update: if isPotManager(gid, eid)
+            && resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status == 'received';
+          allow delete: if (isPotManager(gid, eid) || isAdmin(gid)) && potDone(gid, eid);
+        }
+        match /pledgeReceipts/{uid} {
+          allow get: if isOwner(uid);
+          allow list: if isPotManager(gid, eid) || (isAdmin(gid) && potDone(gid, eid));
+          allow create: if isOwner(uid) && invited(gid, eid) && notHonoree(gid, eid)
+            && potStatus(gid, eid) == 'open' && request.time < get(potPath(gid, eid)).data.deadline
+            && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == uid;
+          allow update: if false;
+          allow delete: if (isPotManager(gid, eid) || isAdmin(gid)) && potDone(gid, eid);
         }
       }
     }

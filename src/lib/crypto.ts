@@ -102,3 +102,32 @@ export async function generateIdentityKeys(): Promise<GeneratedIdentityKeys> {
   const backup = await createBackup(pair.privateKey, recoveryCode);
   return { publicKeyJwk, privateKey: pair.privateKey, recoveryCode, backup };
 }
+
+// ---- Sobres cifrados para el gestor del bote (spec, "Cifrado de aportaciones") ----------------
+// Cifrado híbrido: clave efímera ECDH + clave pública del gestor → AES-GCM. El servidor solo ve el
+// texto cifrado; solo la clave privada del gestor lo abre.
+
+async function envelopeKey(privateKey: CryptoKey, publicKey: CryptoKey): Promise<CryptoKey> {
+  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: publicKey }, privateKey, 256);
+  const digest = await crypto.subtle.digest('SHA-256', bits);
+  return crypto.subtle.importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+
+export async function sealEnvelope(managerPublicKey: JsonWebKey, payload: unknown): Promise<string> {
+  const pub = await crypto.subtle.importKey('jwk', managerPublicKey, ECDH, false, []);
+  const eph = await crypto.subtle.generateKey(ECDH, true, ['deriveBits']);
+  const key = await envelopeKey(eph.privateKey, pub);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(payload)));
+  const epk = await crypto.subtle.exportKey('jwk', eph.publicKey);
+  return btoa(JSON.stringify({ v: 1, epk, iv: b64(iv), ct: b64(ct) }));
+}
+
+/** Lanza si el sobre no es para esta clave o fue alterado. */
+export async function openEnvelope<T>(privateKey: CryptoKey, sealed: string): Promise<T> {
+  const { epk, iv, ct } = JSON.parse(atob(sealed));
+  const pub = await crypto.subtle.importKey('jwk', epk, ECDH, false, []);
+  const key = await envelopeKey(privateKey, pub);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, key, unb64(ct));
+  return JSON.parse(new TextDecoder().decode(plain)) as T;
+}
