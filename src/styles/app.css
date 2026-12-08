@@ -28,3 +28,4 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .acc-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .acc-qr { display: block; inline-size: 12rem; block-size: 12rem; margin: 1rem auto; }
 .acc-link { word-break: break-all; font-size: 0.9rem; background: #f7f5ff; padding: 0.6rem; border-radius: 0.5rem; user-select: all; }
+.acc input[aria-invalid='true'] { border-color: #b91c1c; }

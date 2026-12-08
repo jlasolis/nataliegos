@@ -111,10 +111,26 @@ function NewEventForm({ locale, user, gid, members, onDone, onCancel }: Omit<Pro
 
   const monthName = (m: number) => new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2000, m - 1, 1));
 
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'day' | 'when' | 'place', MessageKey>>>({});
+  const fieldError = (k: 'name' | 'day' | 'when' | 'place') =>
+    errors[k] ? <p role="alert" className="acc-error" style={{ marginBlockStart: '0.25rem' }}>{tr(errors[k]!)}</p> : null;
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const date = new Date(when);
-    if (!when || date.getTime() <= Date.now()) return setError('events.error.date');
+    const found: typeof errors = {};
+    if (!name.trim()) found.name = 'events.error.required';
+    if (!Number.isInteger(day) || day < 1 || day > 31) found.day = 'events.error.day';
+    if (!when) found.when = 'events.error.required';
+    else if (date.getTime() <= Date.now()) found.when = 'events.error.date';
+    if (!place.trim()) found.place = 'events.error.required';
+    setErrors(found);
+    const first = (['name', 'day', 'when', 'place'] as const).find((k) => found[k]);
+    if (first) {
+      const id = { name: 'ev-name', day: 'ev-day', when: 'ev-when', place: 'ev-place' }[first];
+      document.getElementById(id)?.focus();
+      return;
+    }
     return run(async () => {
       await createEvent(db, gid, user.uid, {
         honoree: { name, day, month, ageRange: age, ...(linked ? { uid: linked } : {}) },
@@ -136,13 +152,16 @@ function NewEventForm({ locale, user, gid, members, onDone, onCancel }: Omit<Pro
     });
 
   return (
-    <form onSubmit={submit}>
-      <label htmlFor="ev-name">{tr('events.honoree')}</label>
-      <input id="ev-name" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+    <form onSubmit={submit} noValidate>
+      <p className="acc-hint">{tr('events.required.hint')}</p>
+      <label htmlFor="ev-name">{tr('events.honoree')} *</label>
+      <input id="ev-name" aria-invalid={!!errors.name} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+      {fieldError('name')}
       <div className="acc-row">
         <div style={{ flex: 1 }}>
-          <label htmlFor="ev-day">{tr('events.day')}</label>
-          <input id="ev-day" type="number" min={1} max={31} required value={day} onChange={(e) => setDay(Number(e.target.value))} />
+          <label htmlFor="ev-day">{tr('events.day')} *</label>
+          <input id="ev-day" type="number" min={1} max={31} aria-invalid={!!errors.day} value={day} onChange={(e) => setDay(Number(e.target.value))} />
+          {fieldError('day')}
         </div>
         <div style={{ flex: 2 }}>
           <label htmlFor="ev-month">{tr('events.month')}</label>
@@ -166,10 +185,12 @@ function NewEventForm({ locale, user, gid, members, onDone, onCancel }: Omit<Pro
         <option value="host">{tr('events.mode.host')}</option>
         <option value="surprise">{tr('events.mode.surprise')}</option>
       </select>
-      <label htmlFor="ev-when">{tr('events.date')}</label>
-      <input id="ev-when" type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} />
-      <label htmlFor="ev-place">{tr('events.place')}</label>
-      <input id="ev-place" required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} />
+      <label htmlFor="ev-when">{tr('events.date')} *</label>
+      <input id="ev-when" type="datetime-local" aria-invalid={!!errors.when} value={when} onChange={(e) => setWhen(e.target.value)} />
+      {fieldError('when')}
+      <label htmlFor="ev-place">{tr('events.place')} *</label>
+      <input id="ev-place" aria-invalid={!!errors.place} maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} />
+      {fieldError('place')}
       <label htmlFor="ev-msg">{tr('events.message')}</label>
       <input id="ev-msg" maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} />
       <label htmlFor="ev-inv">{tr('events.invite')}</label>

@@ -222,5 +222,8 @@
   "events.when": "{place} · {date}",
   "events.of": "Cumpleaños de {name}",
   "events.form.cancel": "Cancelar",
-  "hero.summary": "nataliegos es para cuando un grupo de personas que quizá no se conocen entre sí, y que no tienen por qué tener el teléfono de los demás, quiere celebrar un cumpleaños. Se coordinan en un solo sitio y, en lugar de diez regalos flojos, reúnen entre todos uno bueno."
+  "hero.summary": "nataliegos es para cuando un grupo de personas que quizá no se conocen entre sí, y que no tienen por qué tener el teléfono de los demás, quiere celebrar un cumpleaños. Se coordinan en un solo sitio y, en lugar de diez regalos flojos, reúnen entre todos uno bueno.",
+  "events.error.required": "Este campo es obligatorio.",
+  "events.error.day": "El día debe estar entre 1 y 31.",
+  "events.required.hint": "Los campos con * son obligatorios."
 }

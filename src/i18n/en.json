@@ -222,5 +222,8 @@
   "events.when": "{place} · {date}",
   "events.of": "{name}'s birthday",
   "events.form.cancel": "Cancel",
-  "hero.summary": "nataliegos is for groups of people who may not know each other and do not need each other's phone numbers to celebrate a birthday. They coordinate in one place and, instead of ten weak gifts, chip in together for one good one."
+  "hero.summary": "nataliegos is for groups of people who may not know each other and do not need each other's phone numbers to celebrate a birthday. They coordinate in one place and, instead of ten weak gifts, chip in together for one good one.",
+  "events.error.required": "This field is required.",
+  "events.error.day": "The day must be between 1 and 31.",
+  "events.required.hint": "Fields marked * are required."
 }

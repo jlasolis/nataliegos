@@ -159,6 +159,14 @@ try {
     await pm.getByRole('button', { name: 'Crear cumpleaños' }).click();
     await pm.getByRole('link', { name: `Cumpleaños de ${name}` }).waitFor();
   };
+  // Formulario vacío: avisa de qué falta, marca los obligatorios y no se queda mudo.
+  await pm.getByRole('button', { name: 'Crear cumpleaños' }).click();
+  await pm.getByText('Los campos con * son obligatorios.').waitFor();
+  await pm.getByRole('button', { name: 'Crear cumpleaños' }).click();
+  assert.equal(await pm.getByText('Este campo es obligatorio.').count(), 3, 'nombre, fecha y lugar avisan');
+  assert.equal(await pm.locator('#ev-name').evaluate((el) => el === document.activeElement), true, 'el foco va al primer campo que falta');
+  await pm.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  step('crear cumpleaños con campos vacíos: avisa de cuáles faltan y enfoca el primero');
   await newBirthday('Ana', { surprise: true, linked: 'Ana (mamá de Leo)' });
   await pa.goto(BASE + `/grupos/?g=${gidEv}`);
   await pa.getByText('Todavía no hay cumpleaños en este grupo').waitFor();
