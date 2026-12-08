@@ -14,7 +14,7 @@ const { locale, path, privacyHref } = Astro.props;
 <Layout locale={locale} path={path}>
   <main class="acc-wrap">
     <a class="acc-back" href={locale === 'en' ? '/en/' : '/'}>← nataliegos</a>
-    <Account client:only="react" privacyHref={privacyHref} />
+    <Account client:only="react" privacyHref={privacyHref} locale={locale} />
   </main>
 </Layout>
 
@@ -28,6 +28,8 @@ const { locale, path, privacyHref } = Astro.props;
   .acc input:not([type='checkbox']) { box-sizing: border-box; display: block; inline-size: 100%; padding: 0.7rem 0.8rem; border: 1px solid #cfc7ea; border-radius: 0.6rem; font: inherit; margin-block-start: 0.35rem; }
   .acc-check { display: flex !important; gap: 0.6rem; align-items: flex-start; font-weight: 500 !important; }
   .acc-btn { inline-size: 100%; margin-block-start: 1rem; padding: 0.8rem 1rem; border-radius: 999px; border: 2px solid #7c3aed; background: #fff; color: #7c3aed; font: inherit; font-weight: 700; cursor: pointer; }
+  .acc-row { display: flex; gap: 0.75rem; }
+  .acc-row .acc-btn { margin-block-start: 0.75rem; text-align: center; text-decoration: none; box-sizing: border-box; }
   .acc-btn.primary { background: #7c3aed; color: #fff; }
   .acc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .acc-or { text-align: center; color: #5b5670; margin: 1.25rem 0 0; }

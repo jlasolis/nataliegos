@@ -13,7 +13,7 @@ import { auth, db } from '../lib/firebase';
 import { minimumAge } from '../lib/age';
 import { loadProfile, recoverPrivateKey, registerProfile, RegistrationError, ALIAS_MAX, type Profile } from '../lib/identity';
 import { deleteKey, loadKey, saveKey } from '../lib/keystore';
-import { detectLocale, t, tp, type Locale, type MessageKey } from '../i18n';
+import { t, tp, type Locale, type MessageKey } from '../i18n';
 
 const COUNTRY = 'ES'; // MVP: región por defecto; se elegirá por grupo en el módulo de Grupos.
 const EMAIL_KEY = 'emailForSignIn';
@@ -27,8 +27,10 @@ type View =
   | { name: 'recover'; user: User }
   | { name: 'ready'; user: User; profile: Profile };
 
-export default function Account({ privacyHref }: { privacyHref: string }) {
-  const [locale] = useState<Locale>(() => detectLocale(navigator.language));
+export default function Account({ privacyHref, locale }: { privacyHref: string; locale: Locale }) {
+  // El idioma lo fija la página (/acceso/ o /en/access/), no el navegador. Los emails de
+  // Firebase (enlace de acceso) y la ventana de Google también salen en ese idioma.
+  auth.languageCode = locale;
   const [view, setView] = useState<View>({ name: 'loading' });
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
@@ -189,6 +191,7 @@ export default function Account({ privacyHref }: { privacyHref: string }) {
           <h1>{tr('account.recovery.title')}</h1>
           <p>{tr('account.recovery.text')}</p>
           <p className="acc-code" translate="no">{view.code}</p>
+          <RecoveryShare code={view.code} email={view.user.email} locale={locale} />
           <RecoveryConfirm label={tr('account.recovery.saved')} cta={tr('account.recovery.continue')}
             onContinue={() => void route(view.user)} />
         </>
@@ -213,6 +216,35 @@ export default function Account({ privacyHref }: { privacyHref: string }) {
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Copiar el código o enviárselo por email. El email se redacta en el programa de correo del
+ * propio usuario (mailto:): el código no pasa por nuestros servidores ni por ningún proveedor
+ * de envío, así que seguimos sin poder verlo.
+ */
+function RecoveryShare({ code, email, locale }: { code: string; email: string | null; locale: Locale }) {
+  const [copied, setCopied] = useState(false);
+  const tr = (k: MessageKey) => t(locale, k);
+  const mailto =
+    'mailto:' + encodeURIComponent(email ?? '') +
+    '?subject=' + encodeURIComponent(tr('account.recovery.email.subject')) +
+    '&body=' + encodeURIComponent(tp(locale, 'account.recovery.email.body', { code }));
+  return (
+    <>
+      <div className="acc-row">
+        <a className="acc-btn" href={mailto}>{tr('account.recovery.email')}</a>
+        <button
+          type="button"
+          className="acc-btn"
+          onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true))}
+        >
+          {copied ? tr('account.recovery.copied') : tr('account.recovery.copy')}
+        </button>
+      </div>
+      <p className="acc-hint">{tr('account.recovery.email.warn')}</p>
+    </>
   );
 }
 
