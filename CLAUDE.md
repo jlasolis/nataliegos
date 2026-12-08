@@ -74,7 +74,8 @@ Cualquier cambio que rompa una de estas se detiene y se plantea a Jorge antes de
 
 ## Pendientes conocidos
 
-- Proyecto Firebase `nataliegos` (nº 679584785418) creado, con sitio de Hosting `nataliegos.web.app`; variable `FIREBASE_PROJECT_ID` ya puesta en GitHub. Falta el secret `FIREBASE_SERVICE_ACCOUNT`. No hay app web de Firebase registrada: solo hará falta al usar Auth/Firestore desde el cliente.
+- Proyecto Firebase `nataliegos` (nº 679584785418), Hosting en `nataliegos.web.app` desplegándose por CI. Firestore (default) creado en `europe-southwest1`, modo nativo, con reglas cerradas (`firestore.rules`, aún sin desplegar: la cuenta de CI solo tiene rol de Hosting). App web registrada: `1:679584785418:web:72d88f9e258d04700debf3`.
+- Pendiente de consola: activar Authentication (Google y enlace mágico) y el plan Blaze.
 - Service worker y iconos PNG (192/512) para instalabilidad PWA completa; hoy solo manifest + icono SVG (se hace en otro servicio).
 - Tramos de importe: definidos USD y GBP (spec); otras monedas se añaden con el método de la spec.
 - Política de privacidad (basada en la de Clica más lo de Google como encargado) y registro de actividades de tratamiento, exigidos por la spec.
