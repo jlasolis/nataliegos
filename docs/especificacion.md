@@ -281,6 +281,19 @@ Se emite un único registro de resumen por evento cerrado, sin ningún identific
 
 **Categorías de regalo:** libros y cómics; juguetes y juegos; material creativo y educativo; ropa y calzado; complementos y joyería; tecnología; experiencias y ocio; deporte y aire libre; hogar y decoración; belleza y cuidado personal; gastronomía y bebidas; tarjeta regalo; donación solidaria; otro.
 
+### Tramos de importe por moneda
+
+Cada moneda tiene sus propias tablas, que no se recalculan con el tipo de cambio una vez publicadas. Método para añadir una moneda: se multiplican los límites de EUR por el tipo de referencia del BCE del día de la alta y se redondean al entero más cercano si son menores de 10, o al múltiplo de 5 más cercano si no. La tabla resultante queda fijada en el esquema publicado.
+
+Tipos de referencia del BCE del 2026-12-08 (unidades por 1 EUR): USD 1,0846 y GBP 0,8349. Fuente: https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml.
+
+| Campo | EUR (base) | USD | GBP |
+| --- | --- | --- | --- |
+| Total del bote | menos de 50, 50 a 100, 100 a 200, 200 a 400, 400 a 800, más de 800 | menos de 55, 55 a 110, 110 a 215, 215 a 435, 435 a 870, más de 870 | menos de 40, 40 a 85, 85 a 165, 165 a 335, 335 a 670, más de 670 |
+| Aportación media | menos de 5, 5 a 10, 10 a 20, 20 a 35, 35 a 50, 50 a 100, más de 100 | menos de 5, 5 a 10, 10 a 20, 20 a 40, 40 a 55, 55 a 110, más de 110 | menos de 4, 4 a 8, 8 a 15, 15 a 30, 30 a 40, 40 a 85, más de 85 |
+
+El MVP solo publica analítica de EUR. USD y GBP quedan definidas para cuando haya grupos en esas monedas; el resto de monedas se añaden con el método anterior cuando haga falta.
+
 ### Reglas de publicación
 
 - Umbral mínimo de 10 botes por celda. Por debajo, se sube de nivel: subdivisión, región, país.
