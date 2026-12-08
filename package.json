@@ -14,19 +14,25 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "deploy": "firebase deploy --only hosting",
-    "release": "npm test && npm run build && npm run deploy"
+    "release": "npm test && npm run build && npm run deploy",
+    "test:rules": "firebase emulators:exec --only firestore --project nataliegos-rules-test \"vitest run --config vitest.rules.config.ts\""
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
     "astro": "^7.4.14",
+    "firebase": "^13.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
   }
 }

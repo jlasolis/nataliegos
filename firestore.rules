@@ -1,9 +1,57 @@
 rules_version = '2';
 
 // Denegar todo por defecto. Cada módulo añade aquí sus reglas explícitas
-// (rol, pertenencia al grupo, lista de exclusión) junto con sus tests.
+// (rol, pertenencia al grupo, lista de exclusión) junto con sus tests (tests-rules/).
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Identidad. El email NO se guarda aquí (vive solo en Authentication): ningún
+    // documento ni respuesta de la API puede exponerlo a otros usuarios.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'ageDeclared', 'countryCode', 'publicKey', 'createdAt'])
+        && request.resource.data.keys().hasAll(['displayName', 'ageDeclared', 'countryCode', 'publicKey', 'createdAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.ageDeclared == true
+        && request.resource.data.countryCode is string
+        && request.resource.data.countryCode.size() == 2
+        && request.resource.data.publicKey is map
+        && request.resource.data.createdAt == request.time;
+
+      // Solo se puede cambiar el nombre visible. La declaración de edad, el país,
+      // la clave pública y la fecha de alta son inmutables.
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 40;
+
+      // El borrado de cuenta pasa por una función de servidor (anonimiza y revoca claves).
+      allow delete: if false;
+
+      // Copia cifrada de la clave privada: solo el propietario, y siempre ya cifrada.
+      match /private/keyBackup {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['version', 'iterations', 'salt', 'iv', 'ciphertext'])
+          && request.resource.data.keys().hasAll(['version', 'iterations', 'salt', 'iv', 'ciphertext'])
+          && request.resource.data.version == 1
+          && request.resource.data.iterations is int
+          && request.resource.data.salt is string
+          && request.resource.data.iv is string
+          && request.resource.data.ciphertext is string;
+        allow delete: if false;
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
