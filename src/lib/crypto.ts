@@ -85,6 +85,16 @@ export async function restorePrivateKey(backup: KeyBackup, recoveryCode: string)
   return crypto.subtle.importKey('pkcs8', pkcs8, ECDH, true, ['deriveBits']);
 }
 
+/**
+ * ¿La clave privada guardada en este dispositivo corresponde a la clave pública publicada en el
+ * perfil? Si no, las claves se renovaron desde otro dispositivo ("empezar de nuevo") y esta copia
+ * ya no sirve para abrir lo que se cifre a partir de ahora.
+ */
+export async function keyMatchesPublic(privateKey: CryptoKey, publicKeyJwk: JsonWebKey): Promise<boolean> {
+  const jwk = await crypto.subtle.exportKey('jwk', privateKey);
+  return jwk.x === publicKeyJwk.x && jwk.y === publicKeyJwk.y;
+}
+
 export async function generateIdentityKeys(): Promise<GeneratedIdentityKeys> {
   const pair = await crypto.subtle.generateKey(ECDH, true, ['deriveBits']);
   const publicKeyJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);

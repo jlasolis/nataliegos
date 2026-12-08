@@ -13,6 +13,7 @@ import { auth, db } from '../lib/firebase';
 import { minimumAge } from '../lib/age';
 import { loadProfile, recoverPrivateKey, registerProfile, resetKeys, RegistrationError, ALIAS_MAX, type Profile } from '../lib/identity';
 import { deleteKey, loadKey, saveKey } from '../lib/keystore';
+import { keyMatchesPublic } from '../lib/crypto';
 import { t, tp, type Locale, type MessageKey } from '../i18n';
 
 const COUNTRY = 'ES'; // MVP: región por defecto; se elegirá por grupo en el módulo de Grupos.
@@ -24,7 +25,7 @@ type View =
   | { name: 'confirmEmail' }
   | { name: 'profile'; user: User }
   | { name: 'recovery'; user: User; code: string }
-  | { name: 'recover'; user: User }
+  | { name: 'recover'; user: User; stale?: boolean }
   | { name: 'reset'; user: User }
   | { name: 'ready'; user: User; profile: Profile };
 
@@ -43,6 +44,11 @@ export default function Account({ privacyHref, locale }: { privacyHref: string; 
     const profile = await loadProfile(db, user.uid);
     if (!profile) return setView({ name: 'profile', user });
     const key = await loadKey(user.uid);
+    if (key && !(await keyMatchesPublic(key, profile.publicKey))) {
+      // Las claves se renovaron desde otro dispositivo: la copia de aquí ya no sirve.
+      await deleteKey(user.uid);
+      return setView({ name: 'recover', user, stale: true });
+    }
     setView(key ? { name: 'ready', user, profile } : { name: 'recover', user });
   }
 
@@ -202,6 +208,7 @@ export default function Account({ privacyHref, locale }: { privacyHref: string; 
           <h1>{tr('account.recovery.title')}</h1>
           <p>{tr('account.recovery.text')}</p>
           <p className="acc-code" translate="no">{view.code}</p>
+          <p className="acc-hint">{tr('account.recovery.devices')}</p>
           <RecoveryShare code={view.code} email={view.user.email} locale={locale} />
           <RecoveryConfirm label={tr('account.recovery.saved')} cta={tr('account.recovery.continue')}
             onContinue={() => void route(view.user)} />
@@ -211,7 +218,9 @@ export default function Account({ privacyHref, locale }: { privacyHref: string; 
       {view.name === 'recover' && (
         <form onSubmit={onRecover(view.user)}>
           <h1>{tr('account.recover.title')}</h1>
+          {view.stale && <p role="alert" className="acc-error">{tr('account.recover.stale')}</p>}
           <p>{tr('account.recover.text')}</p>
+          <p className="acc-hint">{tr('account.recover.hint')}</p>
           <label>{tr('account.recover.code')}<input name="code" required autoComplete="off" spellCheck={false} /></label>
           <button className="acc-btn primary" disabled={busy}>{tr('account.recover.submit')}</button>
           <Err />
@@ -289,6 +298,7 @@ function ResetConfirm({ locale, busy, error, onConfirm, onCancel }: {
         <li>{tr('account.reset.1')}</li>
         <li>{tr('account.reset.2')}</li>
         <li>{tr('account.reset.3')}</li>
+        <li>{tr('account.reset.4')}</li>
       </ul>
       <label className="acc-check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />{tr('account.reset.ack')}</label>
       <button className="acc-btn danger" disabled={!ok || busy} onClick={onConfirm}>{tr('account.reset.confirm')}</button>

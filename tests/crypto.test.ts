@@ -3,6 +3,7 @@ import {
   createBackup,
   generateIdentityKeys,
   generateRecoveryCode,
+  keyMatchesPublic,
   normalizeRecoveryCode,
   restorePrivateKey,
 } from '../src/lib/crypto';
@@ -53,6 +54,16 @@ describe('claves de identidad', () => {
     const again = await createBackup(k.privateKey, k.recoveryCode);
     expect(again.salt).not.toBe(k.backup.salt);
     expect(again.iv).not.toBe(k.backup.iv);
+  });
+
+  it('detecta si la clave guardada en un dispositivo ya no es la publicada (claves renovadas en otro)', async () => {
+    const a = await generateIdentityKeys();
+    const b = await generateIdentityKeys();
+    expect(await keyMatchesPublic(a.privateKey, a.publicKeyJwk)).toBe(true);
+    expect(await keyMatchesPublic(a.privateKey, b.publicKeyJwk)).toBe(false);
+    // y tras restaurar desde el respaldo sigue coincidiendo: dos dispositivos, misma clave
+    const restored = await restorePrivateKey(a.backup, a.recoveryCode);
+    expect(await keyMatchesPublic(restored, a.publicKeyJwk)).toBe(true);
   });
 
   it('normaliza confusiones habituales al teclear (O/0, I/L/1)', () => {

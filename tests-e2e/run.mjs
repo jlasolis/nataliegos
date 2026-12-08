@@ -85,6 +85,7 @@ async function onboard(ctx, email, alias, { path = '/acceso/' } = {}) {
   assert.ok(href.startsWith('mailto:' + encodeURIComponent(email)), 'mailto a su propio email');
   assert.ok(decodeURIComponent(href).includes(code), 'el email lleva el código');
   assert.ok(decodeURIComponent(href).includes('Tu código de recuperación de nataliegos'), 'asunto en español');
+  await page.getByText(/Usas las mismas claves en todos tus dispositivos/).waitFor(); // aviso multidispositivo
   const cont = page.getByRole('button', { name: 'Continuar' });
   assert.equal(await cont.isDisabled(), true, 'no se puede continuar sin confirmar que lo ha guardado');
   await page.getByLabel('Lo he guardado en un lugar seguro').check();
@@ -196,6 +197,18 @@ try {
   await pp.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
   step('un código incorrecto se rechaza y el correcto restaura las claves');
 
+  // Segundo dispositivo a la vez: mismo código, misma clave; los dos funcionan.
+  const pabloB = await browser.newContext({ locale: 'es-ES' });
+  const pb = await newPage(pabloB);
+  await emailLogin(pb, 'pablo@example.com');
+  await pb.getByText(/Es el mismo para todos tus dispositivos/).waitFor(); // explicado en la pantalla de restaurar
+  await pb.getByLabel('Código de recuperación').fill(code1);
+  await pb.getByRole('button', { name: 'Restaurar claves' }).click();
+  await pb.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
+  await pp.reload();
+  await pp.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
+  step('dos dispositivos a la vez con el mismo código y la misma clave');
+
   // Dispositivo nuevo SIN código: empezar de nuevo, con aviso de las implicaciones.
   const pablo2 = await browser.newContext({ locale: 'es-ES' });
   const p2 = await newPage(pablo2);
@@ -219,6 +232,14 @@ try {
   await p2.getByRole('button', { name: 'Continuar' }).click();
   await p2.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
   step('sin código: aviso de implicaciones, confirmación obligatoria, cancelable y código nuevo');
+
+  // Los otros dispositivos que tenían las claves antiguas lo detectan y piden el código nuevo.
+  for (const dev of [pp, pb]) {
+    await dev.reload();
+    await dev.getByText('Tus claves se renovaron desde otro dispositivo').waitFor();
+    await dev.getByRole('heading', { name: 'Este dispositivo no tiene tus claves' }).waitFor();
+  }
+  step('los otros dispositivos detectan que las claves se renovaron y piden el código nuevo');
 
   // Tras empezar de nuevo, el código antiguo ya no sirve y el nuevo sí (otro dispositivo).
   const pablo3 = await browser.newContext({ locale: 'es-ES' });
