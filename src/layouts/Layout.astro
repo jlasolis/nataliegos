@@ -1,0 +1,24 @@
+---
+import { t, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={t(locale, 'app.tagline')} />
+    <meta name="theme-color" content="#7c3aed" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>{t(locale, 'app.name')}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

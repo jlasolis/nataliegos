@@ -1,0 +1,80 @@
+# CLAUDE.md — nataliegos
+
+Instrucciones para Claude Code en este proyecto. Se suman a las reglas globales de `~/.claude/CLAUDE.md` (pensar antes de actuar, simplicidad, cambios quirúrgicos, verificar, efectos externos con confirmación, secretos fuera del chat). Si chocan, mandan las de este archivo.
+
+## Proyecto
+
+Coordinación de cumpleaños y regalos conjuntos con privacidad por diseño y sin custodiar dinero. Código abierto (AGPL v3), PWA. La fuente de verdad funcional es [docs/especificacion.md](docs/especificacion.md); este archivo no la duplica. Estado: MVP en andamiaje, sin funcionalidad de la spec todavía.
+
+Alcance del MVP (spec, "Fases"): Identidad, Grupos y membresía, Eventos y RSVP, Regalos y botes (votación de opción; modelos Libre y Cuota igual), cifrado de aportaciones con recuperación de clave, purga automática, avisos por email, i18n es/en. Todo lo de Fase 2 en adelante queda fuera salvo petición expresa.
+
+## Stack
+
+- **Astro 5** (estático) + **React 19** para islas interactivas · TypeScript estricto
+- **Firebase** (proyecto propio de nataliegos, nunca el de otros proyectos): Hosting, y cuando toque, Auth, Firestore y Cloud Functions programadas para la purga
+- **Tests**: Vitest · **CI/CD**: GitHub Actions → Firebase Hosting
+- Decisión de stack y alojamiento tomada por Jorge el 2026-12-08. La spec sigue listando "alojamiento y quién asume el coste" como decisión abierta.
+
+## Comandos
+
+```bash
+npm run dev       # localhost:4321
+npm test          # Vitest una vez
+npm run build     # astro check (tipos) + astro build → dist/
+npm run preview   # sirve dist/
+npm run deploy    # firebase deploy --only hosting
+npm run release   # test + build + deploy
+```
+
+## Estructura
+
+```
+src/
+  i18n/        # es.json, en.json (claves planas) + t(); única fuente de texto visible
+  layouts/
+  pages/
+docs/especificacion.md
+public/        # manifest.webmanifest, iconos
+tests/
+.github/workflows/   # ci.yml (PR y main), deploy.yml (main → Firebase)
+```
+
+## Reglas del dominio (innegociables, vienen de la spec)
+
+Cualquier cambio que rompa una de estas se detiene y se plantea a Jorge antes de escribir código.
+
+1. **La app no toca dinero.** Solo compromisos de aportación; ninguna pasarela de pago.
+2. **Nadie traza quién paga qué.** Aportaciones cifradas en el dispositivo para el gestor; el servidor solo guarda texto cifrado. Un volcado de BD no debe revelar participante↔importe.
+3. **Datos mínimos.** Del homenajeado: nombre de pila o alias, día y mes, tramo de edad. Nunca fotos, apellidos ni fecha completa.
+4. **Sin terceros de rastreo.** Prohibido SDK de analítica, publicidad o errores que envíe datos personales (incluye Firebase Analytics/GA4: aquí **no** se usa, a diferencia de las landings). Solo SSO y envío de emails.
+5. **Emails y teléfonos nunca en respuestas dirigidas a otros usuarios.**
+6. **Caducidad por defecto** según la tabla de retención de la spec; la purga deja registro de recuentos, sin contenido.
+7. **Logs**: 14 días, sin IP completa ni cuerpos de petición.
+8. **Sin contraseñas.** SSO, enlace mágico, passkeys. Edad mínima 14 (configurable por país), sin fecha de nacimiento.
+
+## Convenciones
+
+- **i18n**: ningún texto visible en el código; todo por clave en `src/i18n/*.json`. Añadir una clave exige añadirla en `es` y `en` (el test lo comprueba). Importes en céntimos + código ISO 4217; regiones ISO 3166-2; fechas e importes con `Intl`.
+- **CSS**: propiedades lógicas (`margin-inline`, `inline-size`…) por la preparación para RTL.
+- **Seguridad**: reglas de Firestore y comprobaciones de rol/exclusión en servidor, nunca solo en cliente. Cada criterio de aceptación de la spec debe acabar con un test que lo cubra.
+- **Simplicidad**: nada de Fase 2+ "por adelantar". Sin abstracciones que el MVP no necesite (la fuente de ideas de regalo intercambiable es Fase 3).
+
+## Despliegue
+
+1. `npm test` y `npm run build` deben pasar.
+2. Push a `main` → `deploy.yml` despliega a Firebase Hosting (solo si existe la variable `FIREBASE_PROJECT_ID`).
+3. Configuración necesaria en GitHub: secret `FIREBASE_SERVICE_ACCOUNT` (JSON de cuenta de servicio con rol *Firebase Hosting Admin*) y variable `FIREBASE_PROJECT_ID`. Los secretos nunca se pegan en el chat ni en el repo.
+4. Despliegues, borrados y cambios de permisos son efectos externos: confirmar con Jorge antes de ejecutarlos.
+
+## No tocar sin revisión
+
+- `docs/especificacion.md`: cambios de producto los decide Jorge; si el código y la spec divergen, se señala, no se "arregla" en silencio.
+- `firebase.json` (cabeceras de seguridad y caché) y `.github/workflows/`.
+- `LICENSE` (AGPL v3).
+
+## Pendientes conocidos
+
+- Crear el proyecto Firebase de nataliegos y configurar secret/variable de GitHub.
+- Service worker y iconos PNG (192/512) para instalabilidad PWA completa; hoy solo manifest + icono SVG.
+- Decisiones abiertas de la spec (total visible al anfitrión, tramos de importe fuera de la zona euro, alojamiento y coste).
+- Plantilla de política de privacidad y registro de actividades de tratamiento (exigidos por la spec).
