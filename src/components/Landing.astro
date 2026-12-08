@@ -120,6 +120,19 @@ const k = (key: string) => t(locale, key as never);
     </div>
   </section>
 
+  <section class="wrap">
+    <h2>{k('soon.title')}</h2>
+    <p class="sub">{k('soon.subtitle')}</p>
+    <div class="grid three">
+      {[1, 2].map((n) => (
+        <article class="card small">
+          <h3>{k(`soon.${n}.title`)}</h3>
+          <p>{k(`soon.${n}.text`)}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
   <section class="wrap narrow center">
     <h2>{k('status.title')}</h2>
     <p class="lead">{k('status.text')}</p>

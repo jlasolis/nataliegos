@@ -307,5 +307,11 @@
   "pot.closed.total": "Total received: {total} ({count} contributions).",
   "pot.closed.hidden": "With fewer than 3 contributions the total is not published.",
   "pot.cancelled": "The pot was cancelled. Another can be proposed.",
-  "pot.cancelled.again": "Propose another pot"
+  "pot.cancelled.again": "Propose another pot",
+  "soon.title": "Coming soon",
+  "soon.subtitle": "Ideas already on the roadmap, after the MVP.",
+  "soon.1.title": "Gift idea finder",
+  "soon.1.text": "Any group member will be able to ask for suggestions by describing who it is for: age range, interests and budget. The recommender suggests ideas the group can vote on.",
+  "soon.2.title": "Sponsored products, always labelled",
+  "soon.2.text": "Later on, shops will be able to appear as suggestions. They will be clearly labelled, after the group's own ideas, and based only on the event context (category, age and region), never on anyone's profile or history."
 }

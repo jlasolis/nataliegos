@@ -361,7 +361,7 @@ El núcleo de nataliegos es gratuito y no se monetiza; el diseño deja previstas
 | Vía | Qué ofrece | Quién paga | Cómo cobra |
 | --- | --- | --- | --- |
 | Instancia con marca propia | Logotipo, colores, dominio, idioma y catálogo de regalos precargado, alojamiento y mantenimiento | Empresas para su plantilla, cadenas de guarderías y colegios, jugueterías y librerías | Cuota anual por instancia; licencia comercial si no quieren publicar sus cambios (AGPL) |
-| Catálogo de regalos patrocinado | Ideas de regalo de comercios, mostradas como sugerencias en la lista de opciones | Comercios y marcas | Patrocinio por categoría y región, o enlaces de afiliación |
+| Catálogo de regalos patrocinado | Ideas de regalo de comercios, mostradas como sugerencias en la lista de opciones y en el buscador de ideas de regalo | Comercios y marcas | Patrocinio por categoría y región, o enlaces de afiliación |
 
 ### Reglas que ninguna vía puede romper
 
@@ -405,8 +405,8 @@ El MVP cubre el caso de la guardería completo; las fases siguientes añaden rob
 
 1. **MVP:** Identidad, Grupos y membresía, Eventos y RSVP, Regalos y botes con votación de opción y modelos Libre y Cuota igual, cifrado de aportaciones con recuperación de clave, purga automática, avisos por email, PWA preparada para internacionalización con español e inglés.
 2. **Fase 2:** cuota votada, sugerida y libre, techo, botes paralelos y por prioridad, push, acceso con Apple, invitados externos, hogares con varios tutores, analítica agregada y panel público.
-3. **Fase 3:** firma ciega para votos, privacidad diferencial, fuente de opciones intercambiable (catálogos externos), traducciones adicionales de la comunidad y regla de edad por país.
-4. **Fase 4 (prevista, sin desarrollar):** instancias con marca propia y catálogo de regalos patrocinado, según la sección de sostenibilidad. Solo se activa si una empresa lo solicita.
+3. **Fase 3:** firma ciega para votos, privacidad diferencial, fuente de opciones intercambiable (catálogos externos), buscador y recomendador de ideas de regalo (cualquier miembro del grupo pide sugerencias indicando tramo de edad, intereses y presupuesto; las ideas propuestas se votan como el resto), traducciones adicionales de la comunidad y regla de edad por país.
+4. **Fase 4 (prevista, sin desarrollar):** instancias con marca propia y catálogo de regalos patrocinado (productos patrocinados dentro del buscador y recomendador, marcados como tales y después de las ideas del grupo), según la sección de sostenibilidad. Solo se activa si una empresa lo solicita.
 
 ### Decisiones tomadas
 
