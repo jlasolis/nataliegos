@@ -9,6 +9,134 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    // ---- Grupos y membresía -------------------------------------------------
+    // Un grupo solo es visible para sus miembros aprobados. No existe forma de listar
+    // grupos sin pertenencia previa. Los códigos de invitación son identificadores
+    // aleatorios de >=128 bits que solo se pueden leer de uno en uno (nunca listar).
+    function groupPath(gid) {
+      return /databases/$(database)/documents/groups/$(gid);
+    }
+    function memberPath(gid, uid) {
+      return /databases/$(database)/documents/groups/$(gid)/members/$(uid);
+    }
+    function isMember(gid) {
+      return request.auth != null
+        && exists(memberPath(gid, request.auth.uid))
+        && get(memberPath(gid, request.auth.uid)).data.status == 'approved';
+    }
+    function isAdmin(gid) {
+      return isMember(gid) && get(memberPath(gid, request.auth.uid)).data.role == 'admin';
+    }
+    function groupActive(gid) {
+      return get(groupPath(gid)).data.status == 'active';
+    }
+    function validAlias(a) {
+      return a is string && a.size() >= 1 && a.size() <= 40;
+    }
+    function validGroup(g) {
+      return g.keys().hasOnly(['name', 'type', 'centre', 'region', 'language', 'currency',
+                               'validFrom', 'validUntil', 'status', 'createdBy', 'createdAt'])
+        && g.keys().hasAll(['name', 'type', 'region', 'language', 'currency',
+                            'validFrom', 'validUntil', 'status', 'createdBy', 'createdAt'])
+        && g.name is string && g.name.size() >= 1 && g.name.size() <= 60
+        && g.type in ['classroom', 'work', 'friends', 'family', 'team', 'other']
+        && (!('centre' in g) || (g.centre is string && g.centre.size() <= 80))
+        && g.region is string && g.region.size() >= 2 && g.region.size() <= 6
+        && g.language is string && g.language.size() == 2
+        && g.currency is string && g.currency.size() == 3
+        && g.validFrom is timestamp && g.validUntil is timestamp && g.validUntil > g.validFrom
+        && g.status == 'active'
+        && g.createdBy == request.auth.uid
+        && g.createdAt == request.time;
+    }
+
+    match /groups/{gid} {
+      allow read: if isMember(gid);
+      allow create: if request.auth != null && validGroup(request.resource.data);
+
+      // Editar nombre/centro, o archivar (activo -> archivado). Archivado = solo lectura.
+      allow update: if isAdmin(gid) && resource.data.status == 'active' && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'centre'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'archivedAt'])
+          && request.resource.data.status == 'archived'
+          && request.resource.data.archivedAt == request.time));
+
+      // La purga a los 30 días la hace una función de servidor.
+      allow delete: if false;
+
+      match /members/{uid} {
+        // Cada uno ve su propia solicitud/estado; los miembros ven a los aprobados;
+        // solo los administradores ven las solicitudes pendientes.
+        allow get: if isOwner(uid) || isMember(gid);
+        allow list: if isAdmin(gid) || (isMember(gid) && resource.data.status == 'approved');
+
+        allow create: if
+          // (a) Quien crea el grupo se añade como administrador en la misma escritura.
+          (isOwner(uid)
+            && !exists(groupPath(gid))
+            && getAfter(groupPath(gid)).data.createdBy == request.auth.uid
+            && request.resource.data.keys().hasOnly(['alias', 'role', 'status', 'joinedAt'])
+            && validAlias(request.resource.data.alias)
+            && request.resource.data.role == 'admin'
+            && request.resource.data.status == 'approved'
+            && request.resource.data.joinedAt == request.time)
+          ||
+          // (b) Solicitud de alta con un código vigente: queda pendiente, sin acceso a nada.
+          (isOwner(uid)
+            && exists(groupPath(gid))
+            && groupActive(gid)
+            && request.resource.data.keys().hasOnly(['alias', 'role', 'status', 'inviteCode', 'requestedAt'])
+            && validAlias(request.resource.data.alias)
+            && request.resource.data.role == 'member'
+            && request.resource.data.status == 'pending'
+            && request.resource.data.requestedAt == request.time
+            && request.resource.data.inviteCode is string
+            && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode))
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.gid == gid
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.revoked == false
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time);
+
+        // Aprobar, expulsar o cambiar de rol a otros (nunca a uno mismo).
+        allow update: if isAdmin(gid) && !isOwner(uid) && groupActive(gid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'role'])
+          && request.resource.data.status in ['approved', 'expelled']
+          && request.resource.data.role in ['admin', 'member']
+          && resource.data.status != 'expelled';
+
+        // Rechazar una solicitud (admin) o salir del grupo (miembro no administrador).
+        allow delete: if groupActive(gid) && (
+          (isAdmin(gid) && resource.data.status == 'pending')
+          || (isOwner(uid) && resource.data.role == 'member' && resource.data.status != 'expelled'));
+      }
+    }
+
+    match /invites/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+
+      allow create: if request.auth != null
+        && code.size() >= 22
+        && request.resource.data.keys().hasOnly(['gid', 'createdBy', 'createdAt', 'expiresAt', 'revoked'])
+        && request.resource.data.gid is string
+        && isAdmin(request.resource.data.gid)
+        && groupActive(request.resource.data.gid)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.revoked == false
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(30, 'd');
+
+      // Revocar (irreversible).
+      allow update: if isAdmin(resource.data.gid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked'])
+        && request.resource.data.revoked == true;
+
+      allow delete: if false;
+    }
+    // -------------------------------------------------------------------------
+
     // Identidad. El email NO se guarda aquí (vive solo en Authentication): ningún
     // documento ni respuesta de la API puede exponerlo a otros usuarios.
     match /users/{uid} {
