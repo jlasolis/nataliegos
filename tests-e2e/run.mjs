@@ -177,12 +177,15 @@ try {
 
   // Cerrar sesión conserva la clave: al volver a entrar no hace falta el código.
   await pp.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+  // Esperar a que el cierre de sesión termine: navegar antes lo cortaría a medias (visto en CI).
+  await pp.getByRole('heading', { name: 'Accede a nataliegos' }).waitFor();
   await emailLogin(pp, 'pablo@example.com');
   await pp.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
   step('cerrar sesión conserva la clave: al volver a entrar no pide el código');
 
   // Cerrar sesión borrando las claves (ordenador compartido): al volver sí lo pide.
   await pp.getByRole('button', { name: 'Cerrar sesión y borrar las claves de este dispositivo' }).click();
+  await pp.getByRole('heading', { name: 'Accede a nataliegos' }).waitFor();
   await emailLogin(pp, 'pablo@example.com');
   await pp.getByRole('heading', { name: 'Este dispositivo no tiene tus claves' }).waitFor();
   step('cerrar sesión borrando las claves: al volver pide el código de recuperación');
