@@ -147,6 +147,40 @@ try {
   await pa.getByRole('link', { name: 'Abrir' }).waitFor();
   step('Marta aprueba y Ana ya ve el grupo');
 
+  // ---- Cumpleaños y RSVP.
+  const gidEv = new URL(pm.url()).searchParams.get('g');
+  const newBirthday = async (name, { surprise = false, linked = null } = {}) => {
+    await pm.getByRole('button', { name: 'Crear cumpleaños' }).click();
+    await pm.getByLabel('Homenajeado (nombre de pila o alias)').fill(name);
+    if (linked) await pm.getByLabel('Tiene cuenta en este grupo').selectOption({ label: linked });
+    if (surprise) await pm.getByLabel('Modo').selectOption({ label: 'Sorpresa: el homenajeado no lo ve' });
+    await pm.getByLabel('Fecha y hora').fill('2037-06-01T18:00');
+    await pm.getByLabel('Lugar').fill('Parque del Retiro');
+    await pm.getByRole('button', { name: 'Crear cumpleaños' }).click();
+    await pm.getByRole('link', { name: `Cumpleaños de ${name}` }).waitFor();
+  };
+  await newBirthday('Ana', { surprise: true, linked: 'Ana (mamá de Leo)' });
+  await pa.goto(BASE + `/grupos/?g=${gidEv}`);
+  await pa.getByText('Todavía no hay cumpleaños en este grupo').waitFor();
+  const evId = new URL(await pm.getByRole('link', { name: 'Cumpleaños de Ana' }).evaluate((a) => a.href)).searchParams.get('e');
+  await pa.goto(BASE + `/grupos/?g=${gidEv}&e=${evId}`);
+  await pa.getByText('No tienes acceso a este cumpleaños').waitFor();
+  step('modo sorpresa: la homenajeada no lo ve en su lista ni por URL directa');
+
+  await newBirthday('Marta');
+  await pa.goto(BASE + `/grupos/?g=${gidEv}`);
+  await pa.getByRole('link', { name: 'Cumpleaños de Marta' }).click();
+  await pa.getByRole('heading', { name: 'Cumpleaños de Marta' }).waitFor();
+  await pa.getByLabel('Personas que vienen (contigo)').fill('2');
+  await pa.getByRole('button', { name: 'Guardar respuesta' }).click();
+  await pm.getByRole('link', { name: 'Cumpleaños de Marta' }).click();
+  await pm.getByText(/Sí: 1 · Quizá: 0 · No: 0 · Sin responder: 1 · Personas: 2/).waitFor().catch(async () => {
+    await pm.reload();
+    await pm.getByText(/Sí: 1 · Quizá: 0 · No: 0 · Sin responder: 1 · Personas: 2/).waitFor();
+  });
+  step('RSVP: Ana responde que sí con 2 personas y la creadora ve el recuento');
+  await pm.goto(BASE + `/grupos/?g=${gidEv}`);
+
   // Revocar la invitación: el enlace deja de valer.
   await pm.getByRole('button', { name: 'Revocar' }).first().click();
   await pm.getByText('Revocada').waitFor();

@@ -25,6 +25,7 @@ import {
   type Member,
   type Membership,
 } from '../lib/groups';
+import { GroupEvents, EventView } from './Events';
 import { countryOptions } from '../lib/countries';
 import { t, tp, type Locale, type MessageKey } from '../i18n';
 
@@ -66,7 +67,7 @@ export default function Groups({ locale, loginHref }: { locale: Locale; loginHre
   const ctx: Ctx = { locale, user, profile, tr };
   const params = new URLSearchParams(location.search);
   if (params.get('c')) return <Join ctx={ctx} code={params.get('c')!} />;
-  if (params.get('g')) return <Detail ctx={ctx} gid={params.get('g')!} />;
+  if (params.get('g')) return <Detail ctx={ctx} gid={params.get('g')!} eid={params.get('e')} />;
   return <List ctx={ctx} />;
 }
 
@@ -229,7 +230,7 @@ function Join({ ctx, code }: { ctx: Ctx; code: string }) {
 }
 
 // ---------------------------------------------------------------- Detalle
-function Detail({ ctx, gid }: { ctx: Ctx; gid: string }) {
+function Detail({ ctx, gid, eid }: { ctx: Ctx; gid: string; eid: string | null }) {
   const { tr, locale, user } = ctx;
   const [group, setGroup] = useState<Awaited<ReturnType<typeof getGroup>> | undefined>(undefined);
   const [members, setMembers] = useState<Member[]>([]);
@@ -288,6 +289,8 @@ function Detail({ ctx, gid }: { ctx: Ctx; gid: string }) {
 
   const date = (d: Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d);
 
+  if (eid) return <EventView locale={locale} user={user} gid={gid} eid={eid} members={members} />;
+
   return (
     <>
       <section className="acc">
@@ -296,6 +299,8 @@ function Detail({ ctx, gid }: { ctx: Ctx; gid: string }) {
         {archived && <p className="acc-hint">{tr('groups.archive.note')}</p>}
         <Err ctx={ctx} error={error} />
       </section>
+
+      <GroupEvents locale={locale} user={user} gid={gid} members={members} archived={archived} />
 
       <section className="acc">
         <h2>{tr('groups.members')} ({members.length})</h2>

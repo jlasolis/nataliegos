@@ -30,6 +30,53 @@ service cloud.firestore {
     function groupActive(gid) {
       return get(groupPath(gid)).data.status == 'active';
     }
+    // ---- Eventos y RSVP ------------------------------------------------------
+    // Cada evento tiene una invitación por persona. Solo quien tiene invitación (y sigue siendo
+    // miembro aprobado) puede leer el evento: un excluido (p. ej. el homenajeado en modo sorpresa)
+    // no tiene invitación y no puede acceder ni por URL directa.
+    function eventPath(gid, eid) {
+      return /databases/$(database)/documents/groups/$(gid)/events/$(eid);
+    }
+    function invitationPath(gid, eid, uid) {
+      return /databases/$(database)/documents/groups/$(gid)/events/$(eid)/invitations/$(uid);
+    }
+    function validHonoree(h, gid) {
+      return h is map
+        && h.keys().hasOnly(['name', 'day', 'month', 'ageRange', 'isMinor', 'uid'])
+        && h.keys().hasAll(['name', 'day', 'month', 'ageRange', 'isMinor'])
+        && h.name is string && h.name.size() >= 1 && h.name.size() <= 40
+        && h.day is int && h.day >= 1 && h.day <= 31
+        && h.month is int && h.month >= 1 && h.month <= 12
+        && h.ageRange in ['0-3', '4-12', '13-17', '18-29', '30-49', '50-64', '65+']
+        && h.isMinor is bool
+        && h.isMinor == (h.ageRange in ['0-3', '4-12', '13-17'])
+        && (!('uid' in h) || (h.uid is string && exists(memberPath(gid, h.uid))));
+    }
+    function validEvent(e, gid) {
+      return e.keys().hasOnly(['honoree', 'mode', 'date', 'place', 'message', 'excludedUids',
+                               'invitedAll', 'status', 'createdBy', 'createdAt'])
+        && e.keys().hasAll(['honoree', 'mode', 'date', 'place', 'excludedUids',
+                            'invitedAll', 'status', 'createdBy', 'createdAt'])
+        && validHonoree(e.honoree, gid)
+        && e.mode in ['host', 'surprise']
+        && e.date is timestamp && e.date > request.time
+        && e.place is string && e.place.size() >= 1 && e.place.size() <= 120
+        && (!('message' in e) || (e.message is string && e.message.size() <= 500))
+        && e.excludedUids is list
+        && e.invitedAll is bool
+        && e.status == 'active'
+        && e.createdBy == request.auth.uid
+        && e.createdAt == request.time
+        // Modo anfitrión: nadie excluido. Modo sorpresa: el homenajeado, si tiene cuenta, queda
+        // excluido (y quien crea el evento nunca puede ser el homenajeado oculto).
+        && (e.mode == 'host'
+              ? e.excludedUids.size() == 0
+              : ('uid' in e.honoree
+                  ? (e.excludedUids == [e.honoree.uid] && e.honoree.uid != request.auth.uid)
+                  : e.excludedUids.size() == 0));
+    }
+    // --------------------------------------------------------------------------
+
     function validAlias(a) {
       return a is string && a.size() >= 1 && a.size() <= 40;
     }
@@ -112,6 +159,62 @@ service cloud.firestore {
           (isAdmin(gid) && resource.data.status == 'pending')
           || (isOwner(uid) && resource.data.role == 'member' && resource.data.status != 'expelled'));
       }
+
+      match /events/{eid} {
+        allow get: if isMember(gid) && exists(invitationPath(gid, eid, request.auth.uid));
+        allow list: if false; // los eventos se descubren por las invitaciones propias
+
+        allow create: if isMember(gid) && groupActive(gid) && validEvent(request.resource.data, gid);
+
+        // Solo quien creó el evento puede cambiar lugar, fecha o mensaje, o cancelarlo.
+        // Modo, homenajeado y lista de exclusión son inmutables (privacidad).
+        allow update: if request.auth != null
+          && resource.data.createdBy == request.auth.uid
+          && isMember(gid) && groupActive(gid)
+          && resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['place', 'date', 'message', 'status'])
+          && request.resource.data.status in ['active', 'cancelled']
+          && request.resource.data.place is string
+          && request.resource.data.place.size() >= 1 && request.resource.data.place.size() <= 120
+          && request.resource.data.date is timestamp
+          && (!('message' in request.resource.data)
+              || (request.resource.data.message is string && request.resource.data.message.size() <= 500));
+        allow delete: if false;
+
+        match /invitations/{uid} {
+          allow get: if isOwner(uid)
+            || (request.auth != null && get(eventPath(gid, eid)).data.createdBy == request.auth.uid);
+          // Quien creó el evento ve todas las respuestas; los invitados, solo la suya.
+          allow list: if request.auth != null && get(eventPath(gid, eid)).data.createdBy == request.auth.uid;
+
+          // Invitar: solo el creador, y nunca a alguien de la lista de exclusión.
+          allow create: if request.auth != null
+            && getAfter(eventPath(gid, eid)).data.createdBy == request.auth.uid
+            && !(uid in getAfter(eventPath(gid, eid)).data.excludedUids)
+            && request.resource.data.keys().hasOnly(['uid', 'response', 'attendees', 'invitedAt'])
+            && request.resource.data.uid == uid
+            && request.resource.data.response == 'pending'
+            && request.resource.data.attendees == 0
+            && request.resource.data.invitedAt == request.time;
+
+          // Responder: sí, no o quizá, con número de asistentes. Solo el propio invitado.
+          allow update: if isOwner(uid) && isMember(gid)
+            && get(eventPath(gid, eid)).data.status == 'active'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['response', 'attendees', 'respondedAt'])
+            && request.resource.data.response in ['yes', 'no', 'maybe']
+            && request.resource.data.attendees is int
+            && (request.resource.data.response == 'no'
+                ? request.resource.data.attendees == 0
+                : (request.resource.data.attendees >= 1 && request.resource.data.attendees <= 20))
+            && request.resource.data.respondedAt == request.time;
+          allow delete: if false;
+        }
+      }
+    }
+
+    // "Mis eventos": consulta de grupo de colecciones limitada a mis propias invitaciones.
+    match /{path=**}/invitations/{invId} {
+      allow list: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
     // "Mis grupos": consulta de grupo de colecciones limitada a las membresías propias
