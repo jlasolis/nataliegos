@@ -221,5 +221,6 @@
   "events.surprise.note": "Surprise mode: the honoree cannot see this event.",
   "events.when": "{place} · {date}",
   "events.of": "{name}'s birthday",
-  "events.form.cancel": "Cancel"
+  "events.form.cancel": "Cancel",
+  "hero.summary": "nataliegos is for groups of people who may not know each other and do not need each other's phone numbers to celebrate a birthday. They coordinate in one place and, instead of ten weak gifts, chip in together for one good one."
 }

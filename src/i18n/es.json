@@ -221,5 +221,6 @@
   "events.surprise.note": "Modo sorpresa: el homenajeado no ve este evento.",
   "events.when": "{place} · {date}",
   "events.of": "Cumpleaños de {name}",
-  "events.form.cancel": "Cancelar"
+  "events.form.cancel": "Cancelar",
+  "hero.summary": "nataliegos es para cuando un grupo de personas que quizá no se conocen entre sí, y que no tienen por qué tener el teléfono de los demás, quiere celebrar un cumpleaños. Se coordinan en un solo sitio y, en lugar de diez regalos flojos, reúnen entre todos uno bueno."
 }

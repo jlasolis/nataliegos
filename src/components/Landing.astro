@@ -41,6 +41,7 @@ const k = (key: string) => t(locale, key as never);
       <a class="btn ghost" href={REPO}>{k('hero.cta.code')}</a>
     </div>
     <p class="construction"><span class="dot" aria-hidden="true"></span>{k('app.status')} {k('hero.note')}</p>
+    <p class="summary">{k('hero.summary')}</p>
   </section>
 
   <section class="band">
@@ -220,6 +221,7 @@ const k = (key: string) => t(locale, key as never);
   .btn.primary { background: var(--violet); color: #fff; box-shadow: 0 8px 20px -8px var(--violet); }
   .btn.ghost { border: 2px solid var(--violet); color: var(--violet); background: #fff; }
   .construction { margin-block-start: 2rem; font-size: 0.95rem; color: var(--muted); }
+  .summary { max-inline-size: 38rem; margin-block: 1.25rem 0; margin-inline: auto; font-size: 1.15rem; font-weight: 600; color: var(--ink, #1e1b2e); }
   .dot { display: inline-block; inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: #f59e0b; margin-inline-end: 0.5rem; }
 
   .band { background: var(--bg); }
