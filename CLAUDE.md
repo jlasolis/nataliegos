@@ -75,7 +75,10 @@ Cualquier cambio que rompa una de estas se detiene y se plantea a Jorge antes de
 ## Pendientes conocidos
 
 - Proyecto Firebase `nataliegos` (nº 679584785418), Hosting en `nataliegos.web.app` desplegándose por CI. Firestore (default) creado en `europe-southwest1`, modo nativo, con reglas cerradas (`firestore.rules`, aún sin desplegar: la cuenta de CI solo tiene rol de Hosting). App web registrada: `1:679584785418:web:72d88f9e258d04700debf3`.
-- Pendiente de consola: activar Authentication (Google y enlace mágico) y el plan Blaze.
+- Authentication activo (Google y enlace por email) y plan Blaze activo. Reglas de Firestore desplegadas a mano con `firebase deploy --only firestore:rules` (la cuenta de CI solo tiene rol de Hosting): **cada cambio de `firestore.rules` hay que desplegarlo así tras pasar `npm run test:rules`**.
+- Acceso activado en producción con `PUBLIC_ENABLE_ACCOUNT=true` (deploy.yml y ci.yml). Política de privacidad publicada en `/privacidad/` y `/en/privacy/` (src/content/privacy.*.md): versión inicial, pendiente de revisión legal.
+- Para probar reglas hace falta Java 21: `npm run test:rules` (emulador de Firestore).
+- Módulos: Identidad hecho (src/lib/identity.ts, crypto.ts, Account.tsx). Grupos: modelo, reglas y librería hechos y probados (src/lib/groups.ts); falta la interfaz, la purga a los 30 días tras archivar y el relevo si el último admin se va (ambos con Functions).
 - Service worker y iconos PNG (192/512) para instalabilidad PWA completa; hoy solo manifest + icono SVG (se hace en otro servicio).
 - Tramos de importe: definidos USD y GBP (spec); otras monedas se añaden con el método de la spec.
 - Política de privacidad (basada en la de Clica más lo de Google como encargado) y registro de actividades de tratamiento, exigidos por la spec.
