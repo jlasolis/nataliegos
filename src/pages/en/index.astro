@@ -1,0 +1,8 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Landing from '../../components/Landing.astro';
+---
+
+<Layout locale="en" path="/en/" alternate={{ locale: 'es', path: '/' }}>
+  <Landing locale="en" otherLocalePath="/" />
+</Layout>

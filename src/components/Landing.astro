@@ -1,0 +1,255 @@
+---
+import { t, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+  otherLocalePath: string;
+}
+const { locale, otherLocalePath } = Astro.props;
+const REPO = 'https://github.com/jlasolis/nataliegos';
+const nums = [1, 2, 3, 4] as const;
+const six = [1, 2, 3, 4, 5, 6] as const;
+
+// Las claves siguen el patrón "<sección>.<n>.title|text"; se resuelven en tiempo de compilación.
+const k = (key: string) => t(locale, key as never);
+---
+
+<header class="top">
+  <a class="brand" href="#top" aria-label={k('app.name')}>
+    <img src="/icon.svg" alt="" width="32" height="32" />
+    <span>{k('app.name')}</span>
+  </a>
+  <nav aria-label="principal">
+    <a href="#como">{k('nav.how')}</a>
+    <a href="#casos">{k('nav.usecases')}</a>
+    <a href="#privacidad">{k('nav.privacy')}</a>
+    <a href={REPO}>{k('nav.code')}</a>
+    <a class="lang" href={otherLocalePath} aria-label={k('nav.lang.label')}>{k('nav.lang')}</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="badge">{k('hero.badge')}</p>
+    <h1>{k('hero.title')}</h1>
+    <p class="lead">{k('hero.subtitle')}</p>
+    <div class="cta">
+      <a class="btn primary" href="#como">{k('hero.cta.how')}</a>
+      <a class="btn ghost" href={REPO}>{k('hero.cta.code')}</a>
+    </div>
+    <p class="construction"><span class="dot" aria-hidden="true"></span>{k('app.status')} {k('hero.note')}</p>
+  </section>
+
+  <section class="band">
+    <div class="wrap narrow center">
+      <h2>{k('problem.title')}</h2>
+      <p class="lead">{k('problem.text')}</p>
+    </div>
+  </section>
+
+  <section id="como" class="wrap">
+    <h2>{k('how.title')}</h2>
+    <ol class="steps">
+      {nums.map((n) => (
+        <li>
+          <span class="num" aria-hidden="true">{n}</span>
+          <h3>{k(`how.${n}.title`)}</h3>
+          <p>{k(`how.${n}.text`)}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="wrap">
+    <h2>{k('modes.title')}</h2>
+    <div class="grid two">
+      <article class="card accent">
+        <h3>{k('modes.host.title')}</h3>
+        <p>{k('modes.host.text')}</p>
+      </article>
+      <article class="card dark">
+        <h3>{k('modes.surprise.title')}</h3>
+        <p>{k('modes.surprise.text')}</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="casos" class="band alt">
+    <div class="wrap">
+      <h2>{k('usecases.title')}</h2>
+      <div class="grid three">
+        {six.map((n) => (
+          <article class="card">
+            <h3>{k(`usecases.${n}.title`)}</h3>
+            <p>{k(`usecases.${n}.text`)}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>{k('options.title')}</h2>
+    <p class="sub">{k('options.subtitle')}</p>
+    <div class="grid four">
+      {nums.map((n) => (
+        <article class="card small">
+          <h3>{k(`options.${n}.title`)}</h3>
+          <p>{k(`options.${n}.text`)}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section id="privacidad" class="band dark">
+    <div class="wrap">
+      <h2>{k('privacy.title')}</h2>
+      <p class="sub">{k('privacy.subtitle')}</p>
+      <div class="grid three">
+        {six.map((n) => (
+          <article class="card glass">
+            <h3>{k(`privacy.${n}.title`)}</h3>
+            <p>{k(`privacy.${n}.text`)}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap narrow center">
+    <h2>{k('status.title')}</h2>
+    <p class="lead">{k('status.text')}</p>
+    <div class="cta">
+      <a class="btn primary" href={REPO}>{k('hero.cta.code')}</a>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap narrow center">
+      <h2>{k('companies.title')}</h2>
+      <p class="lead">{k('companies.text')}</p>
+      <div class="cta">
+        <a class="btn ghost" href="mailto:hola@clicaonline.com">{k('companies.cta')}</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>{k('footer.license')} <a href={REPO}>GitHub</a></p>
+  <p>{k('footer.operated')}</p>
+</footer>
+
+<style is:global>
+  :root {
+    --violet: #7c3aed;
+    --violet-dark: #4c1d95;
+    --violet-soft: #ede9fe;
+    --ink: #1e1b2e;
+    --muted: #5b5670;
+    --bg: #ffffff;
+    --alt: #f7f5ff;
+    --radius: 1rem;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  h1, h2, h3 { line-height: 1.15; margin: 0 0 0.75rem; }
+  h1 { font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.7rem, 3.6vw, 2.4rem); letter-spacing: -0.01em; }
+  h3 { font-size: 1.15rem; }
+  p { margin: 0 0 1rem; }
+  a { color: var(--violet); }
+  .wrap { max-inline-size: 70rem; margin-inline: auto; padding: 4rem 1.25rem; }
+  .narrow { max-inline-size: 46rem; }
+  .center { text-align: center; }
+  .lead { font-size: 1.2rem; color: var(--muted); }
+  .sub { color: var(--muted); max-inline-size: 40rem; margin-block-end: 2rem; }
+  .center .sub, .center .lead { margin-inline: auto; }
+
+  .top {
+    position: sticky; inset-block-start: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem;
+    align-items: center; justify-content: space-between;
+    padding: 0.75rem 1.25rem;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    border-block-end: 1px solid #ece8f8;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; color: var(--ink); text-decoration: none; font-size: 1.15rem; }
+  .brand img { border-radius: 8px; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: center; }
+  .top nav a { text-decoration: none; color: var(--ink); font-weight: 500; }
+  .top nav a:hover { color: var(--violet); }
+  .top .lang { border: 1px solid #d9d2f3; border-radius: 999px; padding: 0.15rem 0.8rem; }
+
+  .hero {
+    text-align: center;
+    padding: clamp(3rem, 9vw, 7rem) 1.25rem 4rem;
+    background:
+      radial-gradient(60rem 30rem at 50% -10%, #ddd6fe 0%, transparent 70%),
+      radial-gradient(40rem 24rem at 90% 30%, #fce7f3 0%, transparent 70%),
+      var(--bg);
+  }
+  .hero h1, .hero .lead, .hero .cta, .hero .construction, .hero .badge { max-inline-size: 46rem; margin-inline: auto; }
+  .hero .lead { margin-block: 1.25rem 2rem; }
+  .badge {
+    display: inline-block; font-size: 0.85rem; font-weight: 600;
+    background: var(--violet-soft); color: var(--violet-dark);
+    padding: 0.35rem 0.9rem; border-radius: 999px; margin-block-end: 1.25rem;
+  }
+  .cta { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+  .btn {
+    display: inline-block; text-decoration: none; font-weight: 700;
+    padding: 0.8rem 1.5rem; border-radius: 999px; transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: var(--violet); color: #fff; box-shadow: 0 8px 20px -8px var(--violet); }
+  .btn.ghost { border: 2px solid var(--violet); color: var(--violet); background: #fff; }
+  .construction { margin-block-start: 2rem; font-size: 0.95rem; color: var(--muted); }
+  .dot { display: inline-block; inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: #f59e0b; margin-inline-end: 0.5rem; }
+
+  .band { background: var(--bg); }
+  .band.alt { background: var(--alt); }
+  .band.dark { background: linear-gradient(160deg, #2e1065, #4c1d95); color: #f5f3ff; }
+  .band.dark .sub { color: #ddd6fe; }
+  .band.dark h2 { color: #fff; }
+
+  .grid { display: grid; gap: 1.25rem; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .grid.four { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .card { background: #fff; border: 1px solid #ece8f8; border-radius: var(--radius); padding: 1.5rem; box-shadow: 0 6px 24px -16px rgba(76, 29, 149, 0.35); }
+  .card p { margin: 0; color: var(--muted); }
+  .card.small { padding: 1.15rem; }
+  .card.accent { background: var(--violet-soft); border-color: #ddd6fe; }
+  .card.dark { background: #2e1065; border-color: #2e1065; }
+  .card.dark h3 { color: #fff; }
+  .card.dark p { color: #ddd6fe; }
+  .card.glass { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); box-shadow: none; }
+  .card.glass h3 { color: #fff; }
+  .card.glass p { color: #ddd6fe; }
+
+  .steps { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); counter-reset: s; }
+  .steps li { position: relative; padding-block-start: 0.5rem; }
+  .steps p { color: var(--muted); }
+  .num {
+    display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 2.4rem;
+    border-radius: 50%; background: var(--violet); color: #fff; font-weight: 800; margin-block-end: 0.75rem;
+  }
+
+  .foot { text-align: center; padding: 2.5rem 1.25rem; color: var(--muted); font-size: 0.9rem; border-block-start: 1px solid #ece8f8; }
+  .foot p { margin: 0.25rem 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn { transition: none; }
+  }
+</style>

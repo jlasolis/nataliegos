@@ -1,23 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { t, DEFAULT_LOCALE } from '../i18n';
-
-const locale = DEFAULT_LOCALE;
+import Landing from '../components/Landing.astro';
 ---
 
-<Layout locale={locale}>
-  <main>
-    <h1>{t(locale, 'app.name')}</h1>
-    <p>{t(locale, 'app.tagline')}</p>
-    <p>{t(locale, 'app.status')}</p>
-  </main>
+<Layout locale="es" path="/" alternate={{ locale: 'en', path: '/en/' }}>
+  <Landing locale="es" otherLocalePath="/en/" />
 </Layout>
-
-<style>
-  main {
-    max-inline-size: 40rem;
-    margin-inline: auto;
-    padding: 3rem 1rem;
-    font-family: system-ui, sans-serif;
-  }
-</style>

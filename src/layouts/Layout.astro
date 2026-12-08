@@ -3,8 +3,11 @@ import { t, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
+  /** Ruta de esta página en el otro idioma, para hreflang. */
+  alternate?: { locale: Locale; path: string };
+  path?: string;
 }
-const { locale } = Astro.props;
+const { locale, alternate, path = '/' } = Astro.props;
 ---
 
 <!doctype html>
@@ -21,10 +24,14 @@ const { locale } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={t(locale, 'app.tagline')} />
     <meta name="theme-color" content="#7c3aed" />
+    <meta property="og:title" content={t(locale, 'app.name')} />
+    <meta property="og:description" content={t(locale, 'app.tagline')} />
+    <meta property="og:type" content="website" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <title>{t(locale, 'app.name')}</title>
-
+    <link rel="alternate" hreflang={locale} href={path} />
+    {alternate && <link rel="alternate" hreflang={alternate.locale} href={alternate.path} />}
+    <title>{t(locale, 'app.name')} · {t(locale, 'app.tagline')}</title>
   </head>
   <body>
     <slot />
