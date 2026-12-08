@@ -153,7 +153,7 @@
   "groups.create.name": "Nombre del grupo",
   "groups.create.type": "Tipo",
   "groups.create.centre": "Centro (opcional)",
-  "groups.create.region": "Región (ISO 3166-2, p. ej. ES-M para Madrid)",
+  "groups.create.country": "País",
   "groups.create.currency": "Moneda",
   "groups.create.alias": "Tu alias en este grupo",
   "groups.create.submit": "Crear grupo",

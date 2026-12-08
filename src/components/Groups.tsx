@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import QRCode from 'qrcode';
 import { auth, db } from '../lib/firebase';
@@ -25,6 +25,7 @@ import {
   type Member,
   type Membership,
 } from '../lib/groups';
+import { countryOptions } from '../lib/countries';
 import { t, tp, type Locale, type MessageKey } from '../i18n';
 
 interface Ctx {
@@ -104,6 +105,7 @@ function List({ ctx }: { ctx: Ctx }) {
   const { tr, locale, user, profile } = ctx;
   const [items, setItems] = useState<Membership[] | null>(null);
   const { busy, error, guard } = useGuard();
+  const countries = useMemo(() => countryOptions(locale), [locale]);
 
   useEffect(() => {
     listMyMemberships(db, user.uid).then(setItems).catch(() => setItems([]));
@@ -117,7 +119,7 @@ function List({ ctx }: { ctx: Ctx }) {
         name: String(f.get('name')),
         type: String(f.get('type')) as never,
         centre: String(f.get('centre') ?? ''),
-        region: String(f.get('region')).trim().toUpperCase(),
+        region: String(f.get('region')), // código ISO del país elegido (la persona ve su nombre)
         language: locale,
         currency: String(f.get('currency')),
       });
@@ -161,7 +163,11 @@ function List({ ctx }: { ctx: Ctx }) {
             </select>
           </label>
           <label>{tr('groups.create.centre')}<input name="centre" maxLength={80} /></label>
-          <label>{tr('groups.create.region')}<input name="region" required defaultValue="ES" pattern="[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?" /></label>
+          <label>{tr('groups.create.country')}
+            <select name="region" defaultValue="ES">
+              {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+            </select>
+          </label>
           <label>{tr('groups.create.currency')}
             <select name="currency">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select>
           </label>

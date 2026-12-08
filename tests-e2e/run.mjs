@@ -106,6 +106,14 @@ try {
 
   await pm.getByRole('link', { name: 'Ir a mis grupos' }).click();
   await pm.getByText('Todavía no estás en ningún grupo').waitFor();
+  // País: se elige por nombre (no por código ISO), con España primero y seleccionada por defecto.
+  const country = pm.getByLabel('País');
+  assert.equal((await country.locator('option').first().innerText()).trim(), 'España');
+  assert.equal(await country.inputValue(), 'ES');
+  assert.equal(await country.locator('option').count(), 249);
+  await country.selectOption({ label: 'Portugal' });
+  assert.equal(await country.inputValue(), 'PT');
+  await country.selectOption('ES');
   await pm.getByLabel('Nombre del grupo').fill('Clase 2.º A');
   await pm.getByRole('button', { name: 'Crear grupo' }).click();
   await pm.getByRole('heading', { name: 'Clase 2.º A' }).waitFor();
