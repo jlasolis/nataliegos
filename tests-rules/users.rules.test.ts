@@ -69,6 +69,20 @@ describe('reglas de usuarios', () => {
     await assertFails(updateDoc(doc(as('u1'), 'users', 'u1'), { publicKey: { kty: 'EC' } }));
   });
 
+  it('renovar las claves exige marca de fecha y solo toca clave pública y esa marca', async () => {
+    await seed('u1');
+    const ref = () => doc(as('u1'), 'users', 'u1');
+    const pk = (n: string) => ({ kty: 'EC', crv: 'P-256', x: n, y: n });
+    // Intentos inválidos primero (cada uno con una clave distinta de la guardada).
+    await assertFails(updateDoc(ref(), { publicKey: pk('a') })); // sin marca de fecha
+    await assertFails(updateDoc(ref(), { publicKey: pk('b'), keyResetAt: new Date(0) })); // fecha falsa
+    await assertFails(updateDoc(ref(), { publicKey: pk('c'), keyResetAt: serverTimestamp(), ageDeclared: false }));
+    await assertFails(updateDoc(ref(), { publicKey: 'no-es-un-mapa', keyResetAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as('u2'), 'users', 'u1'), { publicKey: pk('d'), keyResetAt: serverTimestamp() }));
+    // El válido, al final.
+    await assertSucceeds(updateDoc(ref(), { publicKey: pk('nuevo'), keyResetAt: serverTimestamp() }));
+  });
+
   it('el borrado directo del perfil está prohibido', async () => {
     await seed('u1');
     await assertFails(deleteDoc(doc(as('u1'), 'users', 'u1')));

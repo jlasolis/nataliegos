@@ -56,6 +56,20 @@ export async function loadProfile(db: Firestore, uid: string): Promise<Profile |
   return { displayName: d.displayName, countryCode: d.countryCode, publicKey: d.publicKey };
 }
 
+/**
+ * "Empezar de nuevo" cuando se pierde el código de recuperación: genera un par de claves nuevo,
+ * sustituye la clave pública y la copia cifrada, y anota cuándo (keyResetAt). Lo cifrado con las
+ * claves antiguas deja de poder abrirse. Devuelve el código nuevo y la clave privada nueva.
+ */
+export async function resetKeys(db: Firestore, uid: string) {
+  const keys = await generateIdentityKeys();
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', uid), { publicKey: keys.publicKeyJwk, keyResetAt: serverTimestamp() });
+  batch.set(doc(db, 'users', uid, 'private', 'keyBackup'), keys.backup);
+  await batch.commit();
+  return { recoveryCode: keys.recoveryCode, privateKey: keys.privateKey };
+}
+
 /** Recupera la clave privada en un dispositivo nuevo. Lanza si el código es incorrecto. */
 export async function recoverPrivateKey(db: Firestore, uid: string, recoveryCode: string): Promise<CryptoKey> {
   const snap = await getDoc(doc(db, 'users', uid, 'private', 'keyBackup'));

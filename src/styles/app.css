@@ -19,6 +19,8 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .acc-hint { color: #5b5670; font-size: 0.9rem; margin: 0.5rem 0 0; }
 .acc-error { color: #b91c1c; font-weight: 600; margin: 1rem 0 0; }
 .acc-code { font-family: ui-monospace, Consolas, monospace; font-size: 1.15rem; letter-spacing: 0.05em; background: #ede9fe; padding: 1rem; border-radius: 0.6rem; word-break: break-all; user-select: all; }
+.acc-bullets { margin: 0 0 1rem; padding-inline-start: 1.25rem; color: #3b3650; }
+.acc-bullets li { margin-block-end: 0.5rem; }
 .acc-list { list-style: none; margin: 0; padding: 0; }
 .acc-list li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; padding: 0.6rem 0; border-block-end: 1px solid #f0ecfb; }
 .acc-list li:last-child { border-block-end: 0; }

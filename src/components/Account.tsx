@@ -11,7 +11,7 @@ import {
 } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
 import { minimumAge } from '../lib/age';
-import { loadProfile, recoverPrivateKey, registerProfile, RegistrationError, ALIAS_MAX, type Profile } from '../lib/identity';
+import { loadProfile, recoverPrivateKey, registerProfile, resetKeys, RegistrationError, ALIAS_MAX, type Profile } from '../lib/identity';
 import { deleteKey, loadKey, saveKey } from '../lib/keystore';
 import { t, tp, type Locale, type MessageKey } from '../i18n';
 
@@ -25,6 +25,7 @@ type View =
   | { name: 'profile'; user: User }
   | { name: 'recovery'; user: User; code: string }
   | { name: 'recover'; user: User }
+  | { name: 'reset'; user: User }
   | { name: 'ready'; user: User; profile: Profile };
 
 export default function Account({ privacyHref, locale }: { privacyHref: string; locale: Locale }) {
@@ -130,10 +131,20 @@ export default function Account({ privacyHref, locale }: { privacyHref: string; 
     });
   };
 
-  const onSignOut = (user: User) => () =>
+  // Cerrar sesión conserva la clave en este dispositivo: al volver a entrar no hace falta el código.
+  // En un ordenador compartido se puede pedir además borrarla.
+  const onSignOut = (user: User, wipeKey: boolean) => () =>
     guard(async () => {
-      await deleteKey(user.uid); // la clave solo vive en dispositivos donde hay sesión
+      if (wipeKey) await deleteKey(user.uid);
       await signOut(auth);
+    });
+
+  // "Empezar de nuevo" sin código de recuperación: claves nuevas (lo cifrado con las antiguas se pierde).
+  const onReset = (user: User) => () =>
+    guard(async () => {
+      const { recoveryCode, privateKey } = await resetKeys(db, user.uid);
+      await saveKey(user.uid, privateKey);
+      setView({ name: 'recovery', user, code: recoveryCode });
     });
 
   const Err = () => (error ? <p role="alert" className="acc-error">{tr(error)}</p> : null);
@@ -204,7 +215,20 @@ export default function Account({ privacyHref, locale }: { privacyHref: string; 
           <label>{tr('account.recover.code')}<input name="code" required autoComplete="off" spellCheck={false} /></label>
           <button className="acc-btn primary" disabled={busy}>{tr('account.recover.submit')}</button>
           <Err />
+          <button type="button" className="acc-btn" disabled={busy} onClick={() => { setError(null); setView({ name: 'reset', user: view.user }); }}>
+            {tr('account.recover.lost')}
+          </button>
         </form>
+      )}
+
+      {view.name === 'reset' && (
+        <ResetConfirm
+          locale={locale}
+          busy={busy}
+          error={error}
+          onConfirm={onReset(view.user)}
+          onCancel={() => { setError(null); setView({ name: 'recover', user: view.user }); }}
+        />
       )}
 
       {view.name === 'ready' && (
@@ -212,7 +236,9 @@ export default function Account({ privacyHref, locale }: { privacyHref: string; 
           <h1>{tp(locale, 'account.ready.title', { name: view.profile.displayName })}</h1>
           <p>{tr('account.ready.text')}</p>
           <a className="acc-btn primary" href={locale === 'en' ? '/en/groups/' : '/grupos/'}>{tr('account.ready.groups')}</a>
-          <button className="acc-btn" onClick={onSignOut(view.user)} disabled={busy}>{tr('account.signout')}</button>
+          <button className="acc-btn" onClick={onSignOut(view.user, false)} disabled={busy}>{tr('account.signout')}</button>
+          <button className="acc-btn" onClick={onSignOut(view.user, true)} disabled={busy}>{tr('account.signout.wipe')}</button>
+          <p className="acc-hint">{tr('account.signout.wipe.hint')}</p>
           <Err />
         </>
       )}
@@ -235,7 +261,8 @@ function RecoveryShare({ code, email, locale }: { code: string; email: string | 
   return (
     <>
       <div className="acc-row">
-        <a className="acc-btn" href={mailto}>{tr('account.recovery.email')}</a>
+        {/* Pestaña nueva: si el mailto abre un correo web, no se pierde esta pantalla con el código. */}
+        <a className="acc-btn" href={mailto} target="_blank" rel="noopener noreferrer">{tr('account.recovery.email')}</a>
         <button
           type="button"
           className="acc-btn"
@@ -245,6 +272,28 @@ function RecoveryShare({ code, email, locale }: { code: string; email: string | 
         </button>
       </div>
       <p className="acc-hint">{tr('account.recovery.email.warn')}</p>
+    </>
+  );
+}
+
+function ResetConfirm({ locale, busy, error, onConfirm, onCancel }: {
+  locale: Locale; busy: boolean; error: MessageKey | null; onConfirm: () => void; onCancel: () => void;
+}) {
+  const [ok, setOk] = useState(false);
+  const tr = (k: MessageKey) => t(locale, k);
+  return (
+    <>
+      <h1>{tr('account.reset.title')}</h1>
+      <p>{tr('account.reset.text')}</p>
+      <ul className="acc-bullets">
+        <li>{tr('account.reset.1')}</li>
+        <li>{tr('account.reset.2')}</li>
+        <li>{tr('account.reset.3')}</li>
+      </ul>
+      <label className="acc-check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />{tr('account.reset.ack')}</label>
+      <button className="acc-btn danger" disabled={!ok || busy} onClick={onConfirm}>{tr('account.reset.confirm')}</button>
+      <button className="acc-btn" disabled={busy} onClick={onCancel}>{tr('account.reset.cancel')}</button>
+      {error && <p role="alert" className="acc-error">{tr(error)}</p>}
     </>
   );
 }

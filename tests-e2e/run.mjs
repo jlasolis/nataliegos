@@ -42,22 +42,32 @@ const BASE = 'http://127.0.0.1:4410';
 const browser = await chromium.launch({ ...(EXECUTABLE ? { executablePath: EXECUTABLE } : {}), headless: true });
 const step = (m) => console.log('  ✓ ' + m);
 
-/** Entra con enlace por email usando el emulador (sin buzón real) y completa el alta. */
-async function onboard(ctx, email, alias, { path = '/acceso/' } = {}) {
-  const page = await ctx.newPage();
-  page.on('dialog', (d) => d.accept());
-  page.on('pageerror', (e) => console.error('pageerror:', e.message));
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.error('console.' + m.type() + ':', m.text()));
-  // Los canales largos de Firestore se abortan al navegar: es normal, no un fallo.
-  page.on('requestfailed', (r) => r.failure()?.errorText !== 'net::ERR_ABORTED' && console.error('requestfailed:', r.url(), r.failure()?.errorText));
+function newPage(ctx) {
+  return ctx.newPage().then((page) => {
+    page.on('dialog', (d) => d.accept());
+    page.on('pageerror', (e) => console.error('pageerror:', e.message));
+    page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.error('console.' + m.type() + ':', m.text()));
+    // Los canales largos de Firestore se abortan al navegar: es normal, no un fallo.
+    page.on('requestfailed', (r) => r.failure()?.errorText !== 'net::ERR_ABORTED' && console.error('requestfailed:', r.url(), r.failure()?.errorText));
+    return page;
+  });
+}
+
+/** Pide el enlace de acceso y lo abre usando el emulador (sin buzón real). */
+async function emailLogin(page, email, path = '/acceso/') {
   await page.goto(BASE + path);
   await page.getByLabel('Tu email').fill(email);
   await page.getByRole('button', { name: 'Enviarme el enlace' }).click();
   await page.getByText('Te hemos enviado un enlace').waitFor();
-
   const r = await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/oobCodes`);
   const codes = (await r.json()).oobCodes.filter((c) => c.email === email && c.requestType === 'EMAIL_SIGNIN');
   await page.goto(codes.at(-1).oobLink); // el emulador redirige a la app
+}
+
+/** Entra con enlace por email usando el emulador (sin buzón real) y completa el alta. */
+async function onboard(ctx, email, alias, { path = '/acceso/' } = {}) {
+  const page = await newPage(ctx);
+  await emailLogin(page, email, path);
 
   await page.getByRole('heading', { name: 'Crea tu perfil' }).waitFor();
   await page.getByLabel('Cómo quieres que te vea tu grupo').fill(alias);
@@ -68,7 +78,10 @@ async function onboard(ctx, email, alias, { path = '/acceso/' } = {}) {
   const code = (await page.locator('.acc-code').innerText()).trim();
   assert.match(code, /^([0-9A-Z]{4}-){7}[0-9A-Z]{4}$/, 'formato del código de recuperación');
   // Opción de enviarlo por email: mailto a su propia dirección, en español, con el código.
-  const href = await page.getByRole('link', { name: 'Enviármelo por email' }).getAttribute('href');
+  const mailLink = page.getByRole('link', { name: 'Enviármelo por email' });
+  assert.equal(await mailLink.getAttribute('target'), '_blank', 'el mailto se abre en pestaña nueva');
+  assert.match((await mailLink.getAttribute('rel')) ?? '', /noopener/, 'sin acceso a la ventana de origen');
+  const href = await mailLink.getAttribute('href');
   assert.ok(href.startsWith('mailto:' + encodeURIComponent(email)), 'mailto a su propio email');
   assert.ok(decodeURIComponent(href).includes(code), 'el email lleva el código');
   assert.ok(decodeURIComponent(href).includes('Tu código de recuperación de nataliegos'), 'asunto en español');
@@ -156,6 +169,68 @@ try {
   await pm.getByText('Este grupo está archivado').waitFor();
   assert.equal(await pm.getByRole('button', { name: /Crear invitación/ }).count(), 0, 'sin acciones tras archivar');
   step('grupo archivado: solo lectura');
+
+  // ---- Claves: volver a entrar, dispositivo nuevo, sin código ("empezar de nuevo").
+  const pablo = await browser.newContext({ locale: 'es-ES' });
+  const { page: pp, code: code1 } = await onboard(pablo, 'pablo@example.com', 'Pablo');
+
+  // Cerrar sesión conserva la clave: al volver a entrar no hace falta el código.
+  await pp.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+  await emailLogin(pp, 'pablo@example.com');
+  await pp.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
+  step('cerrar sesión conserva la clave: al volver a entrar no pide el código');
+
+  // Cerrar sesión borrando las claves (ordenador compartido): al volver sí lo pide.
+  await pp.getByRole('button', { name: 'Cerrar sesión y borrar las claves de este dispositivo' }).click();
+  await emailLogin(pp, 'pablo@example.com');
+  await pp.getByRole('heading', { name: 'Este dispositivo no tiene tus claves' }).waitFor();
+  step('cerrar sesión borrando las claves: al volver pide el código de recuperación');
+
+  // Dispositivo nuevo y código incorrecto.
+  await pp.getByLabel('Código de recuperación').fill('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA');
+  await pp.getByRole('button', { name: 'Restaurar claves' }).click();
+  await pp.getByText('Ese código no es correcto').waitFor();
+  // Con el código correcto sí se restaura.
+  await pp.getByLabel('Código de recuperación').fill(code1.toLowerCase());
+  await pp.getByRole('button', { name: 'Restaurar claves' }).click();
+  await pp.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
+  step('un código incorrecto se rechaza y el correcto restaura las claves');
+
+  // Dispositivo nuevo SIN código: empezar de nuevo, con aviso de las implicaciones.
+  const pablo2 = await browser.newContext({ locale: 'es-ES' });
+  const p2 = await newPage(pablo2);
+  await emailLogin(p2, 'pablo@example.com');
+  await p2.getByRole('heading', { name: 'Este dispositivo no tiene tus claves' }).waitFor();
+  await p2.getByRole('button', { name: 'No tengo mi código' }).click();
+  await p2.getByRole('heading', { name: 'Empezar de nuevo con tus claves' }).waitFor();
+  await p2.getByText(/dejará de poder abrirse/).waitFor();
+  await p2.getByText(/volver a comprometerse/).waitFor();
+  const start = p2.getByRole('button', { name: 'Empezar de nuevo' });
+  assert.equal(await start.isDisabled(), true, 'no se puede empezar de nuevo sin aceptar las implicaciones');
+  await p2.getByRole('button', { name: 'Volver' }).click(); // se puede cancelar
+  await p2.getByRole('heading', { name: 'Este dispositivo no tiene tus claves' }).waitFor();
+  await p2.getByRole('button', { name: 'No tengo mi código' }).click();
+  await p2.getByLabel(/Entiendo que no podré recuperar/).check();
+  await start.click();
+  await p2.getByRole('heading', { name: 'Guarda tu código de recuperación' }).waitFor();
+  const code2 = (await p2.locator('.acc-code').innerText()).trim();
+  assert.notEqual(code2, code1, 'el código nuevo es distinto');
+  await p2.getByLabel('Lo he guardado en un lugar seguro').check();
+  await p2.getByRole('button', { name: 'Continuar' }).click();
+  await p2.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
+  step('sin código: aviso de implicaciones, confirmación obligatoria, cancelable y código nuevo');
+
+  // Tras empezar de nuevo, el código antiguo ya no sirve y el nuevo sí (otro dispositivo).
+  const pablo3 = await browser.newContext({ locale: 'es-ES' });
+  const p3 = await newPage(pablo3);
+  await emailLogin(p3, 'pablo@example.com');
+  await p3.getByLabel('Código de recuperación').fill(code1);
+  await p3.getByRole('button', { name: 'Restaurar claves' }).click();
+  await p3.getByText('Ese código no es correcto').waitFor();
+  await p3.getByLabel('Código de recuperación').fill(code2);
+  await p3.getByRole('button', { name: 'Restaurar claves' }).click();
+  await p3.getByRole('heading', { name: 'Hola, Pablo' }).waitFor();
+  step('tras empezar de nuevo: el código antiguo deja de servir y el nuevo restaura');
 
   // La versión inglesa sale en inglés aunque el navegador esté en español.
   const en = await browser.newContext({ locale: 'es-ES' });

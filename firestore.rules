@@ -163,13 +163,18 @@ service cloud.firestore {
         && request.resource.data.publicKey is map
         && request.resource.data.createdAt == request.time;
 
-      // Solo se puede cambiar el nombre visible. La declaración de edad, el país,
-      // la clave pública y la fecha de alta son inmutables.
-      allow update: if isOwner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
-        && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() >= 1
-        && request.resource.data.displayName.size() <= 40;
+      // Se puede cambiar el nombre visible, o renovar las claves ("empezar de nuevo" si se
+      // pierde el código de recuperación): nueva clave pública + marca de fecha para que los
+      // botes abiertos detecten el cambio. La declaración de edad, el país y la fecha de alta
+      // son inmutables.
+      allow update: if isOwner(uid) && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() >= 1
+          && request.resource.data.displayName.size() <= 40)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['publicKey', 'keyResetAt'])
+          && request.resource.data.publicKey is map
+          && request.resource.data.keyResetAt == request.time));
 
       // El borrado de cuenta pasa por una función de servidor (anonimiza y revoca claves).
       allow delete: if false;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, doc, getDoc, getDocs, type Firestore } from 'firebase/firestore';
-import { loadProfile, recoverPrivateKey, registerProfile, RegistrationError } from '../src/lib/identity';
+import { loadProfile, recoverPrivateKey, registerProfile, RegistrationError, resetKeys } from '../src/lib/identity';
 import { generateRecoveryCode } from '../src/lib/crypto';
 
 let env: RulesTestEnvironment;
@@ -62,6 +62,33 @@ describe('flujo de identidad contra reglas reales', () => {
     expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
 
     await expect(recoverPrivateKey(otherDevice, 'u1', generateRecoveryCode())).rejects.toThrow();
+  });
+
+  it('sin código de recuperación: empezar de nuevo crea claves nuevas e invalida las antiguas', async () => {
+    const db = as('u1');
+    const first = await registerProfile(db, 'u1', { alias: 'Marta', declaredAge: 30, countryCode: 'ES' });
+    const before = (await getDoc(doc(db, 'users', 'u1'))).data()!;
+
+    const second = await resetKeys(db, 'u1');
+    const after = (await getDoc(doc(db, 'users', 'u1'))).data()!;
+
+    expect(second.recoveryCode).not.toBe(first.recoveryCode);
+    expect(after.publicKey.x).not.toBe(before.publicKey.x); // clave pública nueva
+    expect(after.keyResetAt).toBeDefined(); // queda constancia
+    expect(after.displayName).toBe('Marta'); // el perfil no se toca
+    expect(after.ageDeclared).toBe(true);
+
+    // El código antiguo ya no abre nada; el nuevo restaura la clave nueva.
+    await expect(recoverPrivateKey(db, 'u1', first.recoveryCode)).rejects.toThrow();
+    const restored = await recoverPrivateKey(db, 'u1', second.recoveryCode);
+    const a = await crypto.subtle.exportKey('pkcs8', second.privateKey);
+    const b = await crypto.subtle.exportKey('pkcs8', restored);
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+  });
+
+  it('otro usuario no puede renovar las claves de alguien', async () => {
+    await registerProfile(as('u1'), 'u1', { alias: 'Marta', declaredAge: 30, countryCode: 'ES' });
+    await expect(resetKeys(as('u2'), 'u1')).rejects.toThrow();
   });
 
   it('otro usuario no puede leer el perfil ni la copia de la clave', async () => {

@@ -26,7 +26,7 @@ const k = (key: string) => t(locale, key as never);
     <a href="#casos">{k('nav.usecases')}</a>
     <a href="#privacidad">{k('nav.privacy')}</a>
     <a href={REPO}>{k('nav.code')}</a>
-    <a href={loginPath}>{k('nav.login')}</a>
+    <a class="cta-nav" href={loginPath}>{k('nav.login')}</a>
     <a class="lang" href={otherLocalePath} aria-label={k('nav.lang.label')}>{k('nav.lang')}</a>
   </nav>
 </header>
@@ -191,6 +191,9 @@ const k = (key: string) => t(locale, key as never);
   .top nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: center; }
   .top nav a { text-decoration: none; color: var(--ink); font-weight: 500; }
   .top nav a:hover { color: var(--violet); }
+  /* "Acceder" destaca sobre el resto de enlaces del menú. */
+  .top nav a.cta-nav { background: var(--violet); color: #fff; padding: 0.4rem 1.1rem; border-radius: 999px; font-weight: 700; box-shadow: 0 6px 16px -8px var(--violet); }
+  .top nav a.cta-nav:hover { color: #fff; background: var(--violet-dark); }
   .top .lang { border: 1px solid #d9d2f3; border-radius: 999px; padding: 0.15rem 0.8rem; }
 
   .hero {
