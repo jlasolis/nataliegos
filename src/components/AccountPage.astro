@@ -1,0 +1,37 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Account from './Account.tsx';
+import type { Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+  path: string;
+  privacyHref: string;
+}
+const { locale, path, privacyHref } = Astro.props;
+---
+
+<Layout locale={locale} path={path}>
+  <main class="acc-wrap">
+    <a class="acc-back" href={locale === 'en' ? '/en/' : '/'}>← nataliegos</a>
+    <Account client:only="react" privacyHref={privacyHref} />
+  </main>
+</Layout>
+
+<style is:global>
+  body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #1e1b2e; background: #f7f5ff; line-height: 1.6; }
+  .acc-wrap { max-inline-size: 28rem; margin-inline: auto; padding: 2rem 1.25rem; }
+  .acc-back { color: #7c3aed; text-decoration: none; font-weight: 600; }
+  .acc { background: #fff; border: 1px solid #ece8f8; border-radius: 1rem; padding: 1.75rem; margin-block-start: 1rem; box-shadow: 0 6px 24px -16px rgba(76, 29, 149, 0.35); }
+  .acc h1 { font-size: 1.5rem; margin: 0 0 1rem; line-height: 1.2; }
+  .acc label { display: block; font-weight: 600; margin-block: 0.75rem 0.25rem; }
+  .acc input:not([type='checkbox']) { box-sizing: border-box; display: block; inline-size: 100%; padding: 0.7rem 0.8rem; border: 1px solid #cfc7ea; border-radius: 0.6rem; font: inherit; margin-block-start: 0.35rem; }
+  .acc-check { display: flex !important; gap: 0.6rem; align-items: flex-start; font-weight: 500 !important; }
+  .acc-btn { inline-size: 100%; margin-block-start: 1rem; padding: 0.8rem 1rem; border-radius: 999px; border: 2px solid #7c3aed; background: #fff; color: #7c3aed; font: inherit; font-weight: 700; cursor: pointer; }
+  .acc-btn.primary { background: #7c3aed; color: #fff; }
+  .acc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .acc-or { text-align: center; color: #5b5670; margin: 1.25rem 0 0; }
+  .acc-hint { color: #5b5670; font-size: 0.9rem; margin: 0.5rem 0 0; }
+  .acc-error { color: #b91c1c; font-weight: 600; margin: 1rem 0 0; }
+  .acc-code { font-family: ui-monospace, Consolas, monospace; font-size: 1.15rem; letter-spacing: 0.05em; background: #ede9fe; padding: 1rem; border-radius: 0.6rem; word-break: break-all; user-select: all; }
+</style>

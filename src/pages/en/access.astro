@@ -1,0 +1,9 @@
+---
+import AccountPage from '../../components/AccountPage.astro';
+
+// Desactivada en producción hasta que la política de privacidad esté aprobada y publicada.
+// Se activa compilando con PUBLIC_ENABLE_ACCOUNT=true.
+if (import.meta.env.PUBLIC_ENABLE_ACCOUNT !== 'true') return Astro.redirect('/en/');
+---
+
+<AccountPage locale="en" path="/en/access/" privacyHref="/en/privacy/" />
