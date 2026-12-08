@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          PUBLIC_ENABLE_ACCOUNT: 'true'
 
   test-rules:
     runs-on: ubuntu-latest

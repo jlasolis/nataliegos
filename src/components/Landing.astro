@@ -7,6 +7,8 @@ interface Props {
 }
 const { locale, otherLocalePath } = Astro.props;
 const REPO = 'https://github.com/jlasolis/nataliegos';
+const loginPath = locale === 'en' ? '/en/access/' : '/acceso/';
+const privacyPath = locale === 'en' ? '/en/privacy/' : '/privacidad/';
 const nums = [1, 2, 3, 4] as const;
 const six = [1, 2, 3, 4, 5, 6] as const;
 
@@ -24,6 +26,7 @@ const k = (key: string) => t(locale, key as never);
     <a href="#casos">{k('nav.usecases')}</a>
     <a href="#privacidad">{k('nav.privacy')}</a>
     <a href={REPO}>{k('nav.code')}</a>
+    <a href={loginPath}>{k('nav.login')}</a>
     <a class="lang" href={otherLocalePath} aria-label={k('nav.lang.label')}>{k('nav.lang')}</a>
   </nav>
 </header>
@@ -136,7 +139,7 @@ const k = (key: string) => t(locale, key as never);
 </main>
 
 <footer class="foot">
-  <p>{k('footer.license')} <a href={REPO}>GitHub</a></p>
+  <p>{k('footer.license')} <a href={REPO}>GitHub</a> · <a href={privacyPath}>{k('footer.privacy')}</a></p>
   <p>{k('footer.operated')}</p>
 </footer>
 
