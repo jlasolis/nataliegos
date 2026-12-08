@@ -5,7 +5,7 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
-    "astro": "^5.18.2",
+    "astro": "^7.4.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

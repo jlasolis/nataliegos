@@ -10,7 +10,7 @@ Alcance del MVP (spec, "Fases"): Identidad, Grupos y membresía, Eventos y RSVP,
 
 ## Stack
 
-- **Astro 5** (estático) + **React 19** para islas interactivas · TypeScript estricto
+- **Astro 7** (estático; Node ≥22.23.4) + **React 19** para islas interactivas · TypeScript estricto
 - **Firebase** (proyecto propio de nataliegos, nunca el de otros proyectos): Hosting, y cuando toque, Auth, Firestore y Cloud Functions programadas para la purga
 - **Tests**: Vitest · **CI/CD**: GitHub Actions → Firebase Hosting
 - Decisión de stack y alojamiento tomada por Jorge el 2026-12-08: Firebase (Hosting y Cloud Functions) operado por Clica, que asume el coste. Recogido en la spec. Google actúa como encargado de tratamiento: debe constar en el registro de actividades.
