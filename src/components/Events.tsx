@@ -41,7 +41,8 @@ function useBusy() {
     setError(null);
     try {
       await fn();
-    } catch {
+    } catch (e) {
+      console.error('nataliegos:', (e as { code?: string }).code ?? '', (e as Error).message);
       setError('account.error.generic');
     } finally {
       setBusy(false);

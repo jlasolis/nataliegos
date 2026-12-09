@@ -113,11 +113,16 @@ describe('proponerse como gestor', () => {
     const p = (o: Partial<NewPot>) => proposePot(as('beto'), gid, eid, 'beto', keys.publicKeyJwk, { ...POT, ...o });
     await expect(p({ leftover: 'quedarmelo' as never })).rejects.toThrow();
     await expect(p({ model: 'equal' })).rejects.toThrow(); // sin objetivo
-    await expect(p({ votingHours: 49 })).rejects.toThrow();
+    await expect(p({ votingHours: 50 })).rejects.toThrow();
     await expect(p({ deadline: new Date(Date.now() - 1000) })).rejects.toThrow();
     const priv = await crypto.subtle.exportKey('jwk', (await generateIdentityKeys()).privateKey);
     await expect(proposePot(as('beto'), gid, eid, 'beto', priv, POT)).rejects.toThrow();
     await p({ model: 'equal', targetCents: 6000 });
+  });
+
+  it('tolera un reloj del dispositivo algo adelantado (48 h + unos minutos)', async () => {
+    const { gid, eid, keys } = await setup();
+    await proposePot(as('beto'), gid, eid, 'beto', keys.publicKeyJwk, { ...POT, votingHours: 48 + 5 / 60 });
   });
 
   it('la regla de sobrante y el modelo no se pueden cambiar después', async () => {

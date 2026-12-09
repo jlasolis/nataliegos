@@ -95,7 +95,8 @@ service cloud.firestore {
         && p.leftover in ['upgrade', 'refund']
         && p.status == 'voting'
         && p.votingEndsAt is timestamp && p.votingEndsAt > request.time
-        && p.votingEndsAt <= request.time + duration.value(48, 'h')
+        // 48 h como máximo, con 1 h de margen por si el reloj del dispositivo va adelantado.
+        && p.votingEndsAt <= request.time + duration.value(49, 'h')
         && p.createdAt == request.time;
     }
     function validHonoree(h, gid) {
