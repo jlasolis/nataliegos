@@ -313,5 +313,8 @@
   "soon.1.title": "Buscador de ideas de regalo",
   "soon.1.text": "Cualquier miembro del grupo podrá pedir sugerencias contando para quién es: tramo de edad, intereses y presupuesto. El recomendador propone ideas que el grupo puede votar.",
   "soon.2.title": "Productos patrocinados, siempre marcados",
-  "soon.2.text": "Más adelante, comercios podrán aparecer como sugerencia. Irán claramente marcados, después de las ideas del grupo, y solo según el contexto del evento (categoría, edad y región), nunca según el perfil o el historial de nadie."
+  "soon.2.text": "Más adelante, comercios podrán aparecer como sugerencia. Irán claramente marcados, después de las ideas del grupo, y solo según el contexto del evento (categoría, edad y región), nunca según el perfil o el historial de nadie.",
+  "pot.target.hint": "Lo que cuesta el regalo que queréis comprar entre todos. Con cuota igual, se divide entre las personas del grupo.",
+  "pot.split": "Tocáis a {share} por persona ({n} personas). En lugar de {n} regalos de {share}, un solo regalo de {target}.",
+  "pot.deadline.hint": "Último momento para comprometerse con una aportación."
 }

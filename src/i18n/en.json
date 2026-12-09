@@ -313,5 +313,8 @@
   "soon.1.title": "Gift idea finder",
   "soon.1.text": "Any group member will be able to ask for suggestions by describing who it is for: age range, interests and budget. The recommender suggests ideas the group can vote on.",
   "soon.2.title": "Sponsored products, always labelled",
-  "soon.2.text": "Later on, shops will be able to appear as suggestions. They will be clearly labelled, after the group's own ideas, and based only on the event context (category, age and region), never on anyone's profile or history."
+  "soon.2.text": "Later on, shops will be able to appear as suggestions. They will be clearly labelled, after the group's own ideas, and based only on the event context (category, age and region), never on anyone's profile or history.",
+  "pot.target.hint": "What the gift you want to buy together costs. With equal share, it is split between the people in the group.",
+  "pot.split": "That is {share} each ({n} people). Instead of {n} gifts of {share}, one gift of {target}.",
+  "pot.deadline.hint": "Last moment to commit to a contribution."
 }

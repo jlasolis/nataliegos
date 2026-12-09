@@ -147,6 +147,9 @@ export default function GiftPot(p: Props) {
         {pot === null && active && !isHonoree && (
           <PotForm
             tr={tr}
+            locale={locale}
+            money={money}
+            participants={members.filter((m) => m.uid !== honoreeUid).length}
             busy={busy}
             onPropose={(v) =>
               run(async () => {
@@ -312,7 +315,7 @@ function OptionForm({ tr, onAdd, busy }: { tr: (k: MessageKey) => string; onAdd:
   );
 }
 
-function PotForm({ tr, onPropose, busy }: { tr: (k: MessageKey) => string; busy: boolean; onPropose: (v: { model: PotModel; targetCents?: number; deadline: Date; leftover: Leftover }) => Promise<void> }) {
+function PotForm({ tr, locale, money, participants, onPropose, busy }: { tr: (k: MessageKey) => string; locale: Locale; money: (c: number) => string; participants: number; busy: boolean; onPropose: (v: { model: PotModel; targetCents?: number; deadline: Date; leftover: Leftover }) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [model, setModel] = useState<PotModel>('free');
   const [target, setTarget] = useState('');
@@ -347,9 +350,14 @@ function PotForm({ tr, onPropose, busy }: { tr: (k: MessageKey) => string; busy:
       </select>
       <label htmlFor="pf-target">{tr(model === 'equal' ? 'pot.target' : 'pot.target.optional')}{model === 'equal' ? ' *' : ''}</label>
       <input id="pf-target" inputMode="decimal" aria-invalid={!!err.target} value={target} onChange={(e) => setTarget(e.target.value)} />
+      <p className="acc-hint">{tr('pot.target.hint')}</p>
+      {parseMoney(target) !== null && participants > 1 && (
+        <p><strong>{tp(locale, 'pot.split', { share: money(equalShare(parseMoney(target)!, participants)), n: participants, target: money(parseMoney(target)!) })}</strong></p>
+      )}
       <Msg tr={tr} k={err.target} />
       <label htmlFor="pf-deadline">{tr('pot.deadline')} *</label>
       <input id="pf-deadline" type="datetime-local" aria-invalid={!!err.deadline} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+      <p className="acc-hint">{tr('pot.deadline.hint')}</p>
       <Msg tr={tr} k={err.deadline} />
       <label htmlFor="pf-left">{tr('pot.leftover')}</label>
       <select id="pf-left" value={leftover} onChange={(e) => setLeftover(e.target.value as Leftover)}>

@@ -210,6 +210,8 @@ try {
   await pm.getByText('Escribe un objetivo válido').waitFor();
   await pm.getByText('Este campo es obligatorio.').waitFor(); // fecha límite
   await pm.getByLabel(/^Objetivo/).fill('60');
+  await pm.getByText('Tocáis a 30,00').waitFor(); // 60 € entre 2 personas: "tocamos a tanto"
+  await pm.getByText(/Lo que cuesta el regalo que queréis comprar/).waitFor();
   await pm.getByLabel('Fecha límite para aportar').fill('2037-06-01T18:00');
   await pm.getByRole('button', { name: 'Proponer el bote' }).click();
   await pm.getByText('Gestiona el bote: Marta').waitFor();
